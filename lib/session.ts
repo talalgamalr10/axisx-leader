@@ -9,7 +9,7 @@ async function hmac(text: string) {
 }
 
 export async function makeToken(scope: 'app' | 'vault') {
-  const exp = Date.now() + (scope === 'app' ? 30 : 0.5) * 864e5; // الخزنة 12 ساعة
+  const exp = Date.now() + (scope === 'app' ? 90 : 0.5) * 864e5; // الخزنة 12 ساعة
   return `${exp}.${await hmac(scope + exp)}`;
 }
 

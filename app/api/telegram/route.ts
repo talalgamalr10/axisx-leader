@@ -1,11 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { send, tg, fileBlob } from '@/lib/telegram';
-import { capture, confirmDraft, reviseDraft, cancelDraft, previewText, Preview } from '@/lib/capture';
+import { chatSend, chatSetResult, confirmDraft, reviseDraft, cancelDraft, previewText, Preview } from '@/lib/capture';
 import { transcribe } from '@/lib/groq';
 import { morningBrief } from '@/lib/brief';
 import { radar } from '@/lib/engines';
 import { getKV, setKV, db } from '@/lib/db';
 
+async function loginLink() {
+  const t = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+  await setKV(`login:${t}`, { exp: Date.now() + 10 * 60000 });
+  const host = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || 'localhost:3000';
+  return `https://${host}/api/enter?t=${t}`;
+}
 const draftButtons = (id: string) => [[{ text: '✓ سجّل', data: `ok:${id}` }, { text: '✎ صحّح', data: `fix:${id}` }, { text: '✕ إلغاء', data: `no:${id}` }]];
 async function sendPreview(p: Preview) {
   const body = previewText(p);
@@ -26,8 +32,8 @@ export async function POST(req: NextRequest) {
     if (String(q.from.id) !== owner) return NextResponse.json({ ok: true });
     const [a, b, c] = String(q.data).split(':');
     let msg = 'تمام';
-    if (a === 'ok') { const r = await confirmDraft(b); msg = 'اتسجل'; await send(r.lines.map(l => `✓ ${l}`).join('\n')); }
-    if (a === 'no') { msg = await cancelDraft(b); await send(msg); }
+    if (a === 'ok') { const r = await confirmDraft(b); await chatSetResult(b, r.lines); msg = 'اتسجل'; await send(r.lines.map(l => `✓ ${l}`).join('\n')); }
+    if (a === 'no') { msg = await cancelDraft(b); await chatSetResult(b, [msg]); await send(msg); }
     if (a === 'fix') { await setKV('awaiting_fix', b); msg = 'ابعت التصحيح'; await send('قولي الصح إيه، وهفهمها تاني (وهفتكر التصحيح ده بعد كده)'); }
     if (a === 'fb') { await db().from('feedback').insert({ kind: b, useful: c === '1' }); msg = c === '1' ? 'هطلّعلك زيه أكتر' : 'هقلل من النوع ده'; }
     await tg('answerCallbackQuery', { callback_query_id: q.id, text: msg });
@@ -49,7 +55,8 @@ export async function POST(req: NextRequest) {
     }
     if (!text.trim()) return NextResponse.json({ ok: true });
 
-    if (text.startsWith('/start')) { await send('أهلًا يا طلال. ابعتلي أي حاجة في دماغك: ملاحظة، فكرة، مهمة، أو سؤال.\n/today ملخص النهارده\n/follow مين محتاجك'); return NextResponse.json({ ok: true }); }
+    if (text.startsWith('/start')) { await send('أهلًا يا طلال. اتكلم معايا عادي: اسأل، أو احكيلي اللي حصل. وقبل ما أسجل أي حاجة هقولك فهمت إيه وإنت توافق.\n\n/today ملخص النهارده\n/follow مين محتاجك\n/link فتح الموقع من غير كلمة سر'); return NextResponse.json({ ok: true }); }
+    if (text.startsWith('/link') || text.startsWith('/open')) { await send('افتح الموقع من غير كلمة سر (اللينك صالح 10 دقايق ولمرة واحدة):\n' + (await loginLink())); return NextResponse.json({ ok: true }); }
     if (text.startsWith('/today')) { const b = await morningBrief(); await send(b.text, b.buttons); return NextResponse.json({ ok: true }); }
     if (text.startsWith('/follow')) {
       const { states } = await radar();
@@ -64,9 +71,14 @@ export async function POST(req: NextRequest) {
       const p = await reviseDraft(fixing, text);
       if (p) { await sendPreview(p); return NextResponse.json({ ok: true }); }
     }
-    await sendPreview(await capture(text, 'telegram'));
+    const log = await chatSend(text);
+    const last = log[log.length - 1];
+    if (last.preview && (last.preview.plan.length || last.preview.understood)) {
+      if (last.text) await send(last.text);
+      await sendPreview(last.preview);
+    } else await send(last.text || 'مفهمتش، قولها بشكل تاني؟');
   } catch (e: any) {
-    await send('حصلت مشكلة: ' + e.message);
+    await send('حصلت مشكلة مؤقتة وماسجلتش حاجة: ' + String(e.message).slice(0, 140) + '\nجرّب تبعت الرسالة تاني.');
   }
   return NextResponse.json({ ok: true });
 }

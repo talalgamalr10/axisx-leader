@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkToken } from './lib/session';
 
-const OPEN = ['/login', '/api/telegram', '/api/cron', '/_next', '/logo.png', '/favicon'];
+const OPEN = ['/login', '/api/telegram', '/api/cron', '/api/enter', '/_next', '/logo.png', '/favicon'];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

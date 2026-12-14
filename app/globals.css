@@ -15,10 +15,10 @@ a{color:inherit;text-decoration:none}
 .top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:14px;padding:10px 18px;background:#000c;backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .top .logo{display:flex;align-items:center;gap:8px;font-size:15px}
 .top .logo .x{color:var(--blue2)}
-.top nav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
-.top nav a{padding:7px 12px;border-radius:10px;color:var(--mute);white-space:nowrap;font-size:14px;transition:.2s}
-.top nav a:hover{color:var(--ink);background:var(--card2)}
-.top nav a.on{color:#fff;background:linear-gradient(180deg,#1d4ed833,#1d4ed811);box-shadow:inset 0 -2px 0 var(--blue)}
+.top .dnav{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.top .dnav a{padding:7px 12px;border-radius:10px;color:var(--mute);white-space:nowrap;font-size:14px;transition:.2s}
+.top .dnav a:hover{color:var(--ink);background:var(--card2)}
+.top .dnav a.on{color:#fff;background:linear-gradient(180deg,#1d4ed833,#1d4ed811);box-shadow:inset 0 -2px 0 var(--blue)}
 .wrap{max-width:1100px;margin:0 auto;padding:22px 16px 120px}
 h1{font-size:26px;margin:4px 0 4px} h2{font-size:18px;margin:0 0 12px} h3{font-size:15px;margin:0 0 8px}
 .sub{color:var(--mute);margin:0 0 20px;font-size:14px}
@@ -93,7 +93,7 @@ body.hid .s,body.hid .sens{filter:blur(12px)!important;pointer-events:none;user-
 .present .slash{position:absolute;top:2.8vw;right:3vw;width:5vw;height:.6vw;background:linear-gradient(90deg,var(--blue3),var(--blue2));transform:skewX(-30deg)}
 
 @media (max-width:700px){
-  .top{flex-wrap:wrap;padding:8px 10px} .top nav{order:3;width:100%}
+  .top{padding:8px 14px;backdrop-filter:none;background:#000} .top .dnav{display:none!important}
   h1{font-size:22px} .wrap{padding:16px 12px 120px}
   .present .big{font-size:8vw} .present .mid{font-size:5vw}
 }
@@ -111,3 +111,23 @@ body.hid .s,body.hid .sens{filter:blur(12px)!important;pointer-events:none;user-
 .msg.user{align-self:flex-start;background:linear-gradient(180deg,#1d4ed8,#1e3a8a);border-color:transparent;border-bottom-right-radius:4px}
 .msg.assistant{align-self:flex-end;background:var(--card2);border-bottom-left-radius:4px}
 .chat .composer{position:fixed;bottom:0;left:0;right:0;z-index:45;background:#000d;backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:12px max(16px,calc((100vw - 820px)/2));flex-wrap:nowrap}
+
+/* الموبايل: شريط سفلي بدل القايمة الطويلة */
+.bnav,.more{display:none}
+@media (max-width:700px){
+  .bnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:55;background:#05080ff2;backdrop-filter:blur(16px);border-top:1px solid var(--line2);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .bnav a,.bnav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--mute);background:none;border:0;border-radius:10px;padding:6px 0}
+  .bnav a span,.bnav button span{font-size:20px;line-height:1}
+  .bnav .on{color:#fff;background:#1d4ed833}
+  .more{display:block;position:fixed;inset:0;z-index:54;background:#000a}
+  .more .grid{position:absolute;bottom:calc(66px + env(safe-area-inset-bottom));left:10px;right:10px;grid-template-columns:repeat(3,1fr);background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:12px;animation:up .2s both}
+  .more a{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px;border-radius:12px;font-size:13px;background:var(--card2)} .more a span{font-size:22px} .more a.on{outline:1px solid var(--blue)}
+  .wrap{padding:14px 12px 150px} .fab{bottom:78px;right:14px;width:52px;height:52px}
+  .privacy-badge{bottom:78px;left:10px} .sheet{padding-bottom:calc(14px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+  .chat .composer{bottom:62px;padding:10px 12px} .chat .msgs{padding-bottom:150px} .msg{max-width:94%}
+  .grid.g2,.grid.g3{grid-template-columns:1fr} .card{padding:14px}
+  h1{font-size:21px} .row{gap:6px} .hero b{font-size:34px}
+  input,textarea,select{font-size:16px}
+  button.sm{padding:8px 12px}
+  .tl{padding-inline-start:12px}
+}

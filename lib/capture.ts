@@ -172,7 +172,7 @@ export async function answer(question: string, history: Msg[] = []) {
     'آخر المسجل: ' + recent.map(e => `${e.occurred_on} ${name(e.member_id)} ${kindLabel(e.kind)} ${e.text ?? ''}`).join(' | '),
   ].join('\n');
   const guide = await guideForPrompt();
-  return chat(guide + '\n\nإنت مساعد قيادة لطلال. جاوب بالعامية المصرية باختصار شديد ومن البيانات دي بس. لو البيانات مش كفاية قول كده. متحكمش على الأشخاص، اوصف التصرفات. لو طلال طلب تسجيل حاجة، قوله يكتبها كرسالة وهتظهرله للموافقة.\n' + ctx, question, false, history);
+  return chat(guide + '\n\nإنت مساعد قيادة لطلال. اتكلم معاه عادي بالعامية المصرية وباختصار. جاوب عن الفريق من البيانات دي بس، ولو مش كفاية قول كده. لو بيسأل عن اللي إنت فهمته أو هتسجله، اشرحله من المحادثة اللي فاتت. متحكمش على الأشخاص، اوصف التصرفات. مفيش حاجة بتتسجل غير لما يضغط سجّل، ولو طلب تسجيل قوله يكتبها كرسالة.\n' + ctx, question, false, history);
 }
 
 // وصف كل عنصر قبل الحفظ: هيتسجل فين وإزاي
@@ -262,8 +262,19 @@ export function previewText(p: Preview) {
 
 // الشات جوه الموقع: نفس الفهم والموافقة، ومعاه ذاكرة المحادثة
 export type ChatMsg = { role: 'user' | 'assistant'; text: string; at: string; preview?: Preview };
+const CANCEL = /^\s*(لا+|لأ|استني+|استنى|الغي|إلغي|الغى|متسجل|ماتسجل|متحطش|ماتحطش|وقف)(\s|$|[،,!.])/;
 export async function chatSend(text: string) {
   const log = await getKV<ChatMsg[]>('chat', []);
+  // "لا استني" أو "متسجلش": بيلغي آخر مسودة مستنية بدل ما يتفهم كرسالة جديدة
+  const open = [...log].reverse().find(m => m.preview?.id);
+  if (open && CANCEL.test(text)) {
+    await cancelDraft(open.preview!.id!);
+    open.preview = { ...open.preview!, id: null, plan: ['اتلغت، مفيش حاجة اتسجلت'], doubts: [] };
+    const now = new Date().toISOString();
+    const next = [...log, { role: 'user' as const, text, at: now }, { role: 'assistant' as const, text: 'تمام، مسجلتش حاجة. قولي إيه المطلوب وأنا أفهمه صح.', at: now }].slice(-100);
+    await setKV('chat', next);
+    return next;
+  }
   const history: Msg[] = log.slice(-12).map(m => ({ role: m.role, content: m.preview ? previewText(m.preview) || m.text : m.text }));
   const p = await makePreview(text, 'chat', await understand(text), undefined, history);
   const reply: ChatMsg = { role: 'assistant', text: p.answers.join('\n\n'), at: new Date().toISOString(), preview: p.plan.length || p.understood ? p : undefined };

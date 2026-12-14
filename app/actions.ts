@@ -21,7 +21,7 @@ export async function login(_: any, f: FormData) {
   const pass = s(f, 'password');
   if (!process.env.APP_PASSWORD) return { error: 'لازم تحط APP_PASSWORD في الإعدادات الأول' };
   if (!safeEqual(pass, process.env.APP_PASSWORD)) { await new Promise(r => setTimeout(r, 800)); return { error: 'كلمة السر غلط' }; }
-  (await cookies()).set('ax_session', await makeToken('app'), { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 30 * 86400, path: '/' });
+  (await cookies()).set('ax_session', await makeToken('app'), { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 90 * 86400, path: '/' });
   redirect('/');
 }
 export async function logout() { (await cookies()).delete('ax_session'); (await cookies()).delete('ax_vault'); redirect('/login'); }
