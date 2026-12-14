@@ -1,7 +1,7 @@
 // أنواع الإشارات اللي بتتسجل عن العضو
-export type Kind = { label: string; value: number; group: string; quick?: boolean };
+export type Kind = { label: string; value: number; group: string; quick?: boolean; hidden?: boolean; custom?: boolean };
 
-export const KINDS: Record<string, Kind> = {
+export const BASE_KINDS: Record<string, Kind> = {
   early: { label: 'سلّم بدري', value: 1, group: 'التزام', quick: true },
   on_time: { label: 'سلّم في ميعاده', value: 1, group: 'التزام', quick: true },
   late_notice: { label: 'اتأخر وبلّغ', value: 0, group: 'التزام', quick: true },
@@ -26,12 +26,28 @@ export const KINDS: Record<string, Kind> = {
   one_on_one: { label: 'قعدة فردية', value: 0, group: 'قعدات' },
   note: { label: 'ملاحظة', value: 0, group: 'ملاحظات' },
   review: { label: 'مراجعة', value: 0, group: 'مراجعات' },
+  test: { label: 'اختبار', value: 0, group: 'اختبارات' },
+  interview: { label: 'مقابلة', value: 0, group: 'اختبارات' },
   moved: { label: 'اتنقل', value: 0, group: 'تغييرات' },
 };
 
+// الإشارات قابلة للتعديل من الإعدادات (kv 'kinds'): اسم، قيمة، زرار سريع، إخفاء، أو نوع جديد
+export const KINDS: Record<string, Kind> = { ...BASE_KINDS };
+export const QUICK: ({ k: string } & Kind)[] = [];
+export function applyKinds(over: Record<string, Partial<Kind>>) {
+  for (const k of Object.keys(KINDS)) delete KINDS[k];
+  Object.assign(KINDS, structuredClone(BASE_KINDS));
+  for (const [k, v] of Object.entries(over ?? {})) KINDS[k] = { ...(KINDS[k] ?? { label: k, value: 0, group: 'مخصص', custom: true }), ...v } as Kind;
+  QUICK.length = 0;
+  for (const [k, v] of Object.entries(KINDS)) if (v.quick && !v.hidden) QUICK.push({ k, ...v });
+}
+applyKinds({});
+export async function loadKinds() {
+  const { getKV } = await import('./db');
+  applyKinds(await getKV<Record<string, Partial<Kind>>>('kinds', {}));
+}
 export const kindLabel = (k: string) => KINDS[k]?.label ?? k;
 export const kindValue = (k: string) => KINDS[k]?.value ?? 0;
-export const QUICK = Object.entries(KINDS).filter(([, v]) => v.quick).map(([k, v]) => ({ k, ...v }));
 export const ATTENDANCE = ['attendance_present', 'attendance_late', 'attendance_absent', 'attendance_excused'];
 export const MEETING = ['meeting_present', 'meeting_late', 'meeting_absent', 'meeting_excused'];
 

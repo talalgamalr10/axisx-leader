@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { chatAction, chatConfirm, chatCancel, chatRevise, chatClear } from '@/app/actions';
 
-export default function Chat({ initial }: { initial: any[] }) {
+export default function Chat({ initial, compact, onClose }: { initial: any[]; compact?: boolean; onClose?: () => void }) {
   const [log, setLog] = useState<any[]>(initial);
   const [text, setText] = useState('');
   const [fixing, setFixing] = useState<string | null>(null);
@@ -17,9 +17,8 @@ export default function Chat({ initial }: { initial: any[] }) {
   const send = () => { const t = text.trim(); if (!t) return; setText(''); setLog(l => [...l, { role: 'user', text: t }]); run(() => chatAction(t)); };
 
   return (
-    <div className="chat">
-      <div className="row between"><h1>كلّم المساعد</h1><button className="sm ghost" onClick={() => { if (confirm('تمسح المحادثة؟ (اللي اتسجل مش هيتمسح)')) { chatClear(); setLog([]); } }}>محادثة جديدة</button></div>
-      <p className="sub">اسأل عن أي حد أو أي حاجة، أو احكيله اللي حصل. قبل ما يسجل أي حاجة بيقولك فهم إيه وهيسجلها إزاي.</p>
+    <div className={`chat ${compact ? 'compact' : ''}`}>
+      <div className="row between">{compact ? <b>كلّمه</b> : <h1>كلّم المساعد</h1>}<span className="row" style={{ gap: 4 }}>{onClose && <button className="sm ghost" onClick={onClose}>قفل</button>}<button className="sm ghost" onClick={() => { if (confirm('تمسح المحادثة؟ (اللي اتسجل مش هيتمسح)')) { chatClear(); setLog([]); } }}>جديدة</button></span></div>
 
       <div className="msgs">
         {log.length === 0 && (
@@ -61,7 +60,7 @@ export default function Chat({ initial }: { initial: any[] }) {
       </div>
 
       <div className="composer row">
-        <textarea value={text} onChange={e => setText(e.target.value)} placeholder="اكتب… (Enter للإرسال، Shift+Enter لسطر جديد)" rows={2} style={{ flex: 1, minHeight: 48 }}
+        <textarea autoFocus={compact} value={text} onChange={e => setText(e.target.value)} placeholder="اكتب… (Enter للإرسال، Shift+Enter لسطر جديد)" rows={2} style={{ flex: 1, minHeight: 48 }}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !(e.nativeEvent as any).isComposing) { e.preventDefault(); send(); } }} />
         <button className="primary" disabled={busy || !text.trim()} onClick={send}>ابعت</button>
       </div>

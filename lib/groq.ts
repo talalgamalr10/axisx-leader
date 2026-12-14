@@ -1,4 +1,5 @@
 // العقل: Groq (مجاني). الموديل بيتغير من GROQ_MODEL
+import { getKV } from './db';
 const BASE = 'https://api.groq.com/openai/v1';
 
 export const aiReady = () => Boolean(process.env.GROQ_API_KEY);
@@ -6,12 +7,15 @@ export const aiReady = () => Boolean(process.env.GROQ_API_KEY);
 export type Msg = { role: 'user' | 'assistant'; content: string };
 export async function chat(system: string, user: string, json = false, history: Msg[] = []): Promise<string> {
   if (!aiReady()) throw new Error('GROQ_API_KEY مش موجود');
+  const cfg = await getKV<any>('settings', {}).catch(() => ({}));
+  const model = cfg.model || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+  const temperature = typeof cfg.temperature === 'number' ? cfg.temperature : 0.2;
   const call = (strict: boolean) => fetch(`${BASE}/chat/completions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
-      temperature: 0.2,
+      model,
+      temperature,
       messages: [{ role: 'system', content: system + (json && !strict ? '\nرجّع JSON صالح فقط، من غير أي كلام برّاه.' : '') }, ...history, { role: 'user', content: user }],
       ...(json && strict ? { response_format: { type: 'json_object' } } : {}),
     }),

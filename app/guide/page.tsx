@@ -14,7 +14,6 @@ export default async function GuidePage() {
     <main className="wrap stack">
       <div>
         <h1>الإرشاد</h1>
-        <p className="sub">ده اللي المساعد بيقراه قبل ما يفهم أي رسالة، وبيرجعله تاني يراجع نفسه. بعدها بيقولك فهم إيه وهيسجل إزاي، ومش بيسجل غير لما توافق.</p>
       </div>
 
       <div className="grid g2">
@@ -32,7 +31,7 @@ export default async function GuidePage() {
         <div className="card stack" style={{ ['--i' as any]: 1 }}>
           <h3>أنواع الإشارات اللي بيعرفها</h3>
           <div className="row">{Object.entries(KINDS).map(([k, v]) => <span key={k} className="pill" title={k}>{v.label}</span>)}</div>
-          <p className="muted">دي من الكود، ومتضافة للإرشاد أوتوماتيك.</p>
+          
         </div>
       </div>
 
@@ -42,13 +41,13 @@ export default async function GuidePage() {
           <button className="primary">احفظ</button>
         </div>
         <textarea name="text" defaultValue={g.text} rows={28} style={{ fontFamily: 'inherit', lineHeight: 1.8 }} />
-        <span className="muted">عدّل أي قاعدة بكلامك. كل ما يكون أوضح، يفهم أحسن.</span>
+        
       </form>
       {g.custom && <form action={resetGuide}><button className="ghost sm">رجّع النص الأصلي</button></form>}
 
       <div className="card stack" style={{ ['--i' as any]: 3 }}>
         <h3>تصحيحاتك ({g.lessons.length})</h3>
-        <p className="muted">آخر 15 تصحيح بيتقروا مع كل رسالة.</p>
+        
         {g.lessons.length === 0 && <div className="empty">لسه مفيش. لما تصحّح فهمه هتظهر هنا.</div>}
         {g.lessons.slice().reverse().map(l => (
           <div key={l.at} className="row between">

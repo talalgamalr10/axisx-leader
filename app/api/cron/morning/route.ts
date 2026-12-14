@@ -1,3 +1,4 @@
+import { getKV } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 import { morningBrief } from '@/lib/brief';
 import { send } from '@/lib/telegram';
@@ -9,7 +10,7 @@ export const maxDuration = 60;
 export async function GET(req: NextRequest) {
   if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new NextResponse('no', { status: 401 });
   const b = await morningBrief();
-  await send(b.text, b.buttons);
+  if ((await getKV<any>('settings', {})).morningOn !== false) await send(b.text, b.buttons);
   // إحياء الأفكار: كل فكرة بترجع على فترات متباعدة 3، 7، 14، 30 يوم
   const today = todayISO();
   const { data } = await db().from('ideas').select('id,resurface_step,next_resurface').lte('next_resurface', today).in('status', ['new', 'growing']);

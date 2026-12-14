@@ -6,9 +6,9 @@ import { db, one, rows, audit, setKV, getKV } from '@/lib/db';
 import { makeToken, safeEqual, checkToken } from '@/lib/session';
 import { capture, answer, confirmDraft, reviseDraft, cancelDraft, updateMemberField, chatSend, chatSetResult } from '@/lib/capture';
 import { DEFAULT_GUIDE, LESSONS_KEY } from '@/lib/guide';
-import { KINDS, coach } from '@/lib/kinds';
+import { KINDS, coach, loadKinds } from '@/lib/kinds';
 import { bkt } from '@/lib/engines';
-import { chat, aiReady } from '@/lib/groq';
+import { chat, aiReady, parseJSON } from '@/lib/groq';
 import { todayISO } from '@/lib/dates';
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
@@ -27,7 +27,8 @@ export async function login(_: any, f: FormData) {
 export async function logout() { (await cookies()).delete('ax_session'); (await cookies()).delete('ax_vault'); redirect('/login'); }
 
 export async function vaultUnlock(_: any, f: FormData) {
-  if (!process.env.VAULT_CODE || !safeEqual(s(f, 'code'), process.env.VAULT_CODE)) { await new Promise(r => setTimeout(r, 800)); return { error: 'الرمز غلط' }; }
+  const code = (await getKV<string>('vault_code', '')) || process.env.VAULT_CODE || '';
+  if (!code || !safeEqual(s(f, 'code'), code)) { await new Promise(r => setTimeout(r, 800)); return { error: 'الرمز غلط' }; }
   (await cookies()).set('ax_vault', await makeToken('vault'), { httpOnly: true, secure: true, sameSite: 'strict', maxAge: 12 * 3600, path: '/vault' });
   redirect('/vault');
 }
@@ -57,6 +58,7 @@ export async function chatRevise(id: string, fix: string) {
   for (const m of log.slice(0, -1)) if (m.preview?.id === id) m.preview = { ...m.preview, id: null, plan: ['(اتصححت تحت)'], doubts: [] };
   await setKV('chat', log); return { log };
 }
+export async function chatLog() { return getKV<any[]>('chat', []); }
 export async function chatClear() { await setKV('chat', []); revalidatePath('/chat'); }
 
 // الإرشاد
@@ -116,6 +118,7 @@ export async function markFollowed(f: FormData) {
   await q(db().from('members').update({ last_followed_at: new Date().toISOString() }).eq('id', s(f, 'id'))); all();
 }
 export async function addEntry(f: FormData) {
+  await loadKinds();
   const kind = s(f, 'kind') || 'note';
   const text = s(f, 'text');
   await q(db().from('entries').insert({
@@ -270,6 +273,91 @@ export async function setIdea(f: FormData) {
   all();
 }
 
+// المرشحين: members.status='candidate' و custom.stage / custom.skills / custom.source
+async function patchCustom(id: string, patch: Record<string, any>) {
+  const m = await one<any>(db().from('members').select('custom').eq('id', id).single());
+  await q(db().from('members').update({ custom: { ...(m?.custom ?? {}), ...patch } }).eq('id', id));
+}
+export async function addCandidate(f: FormData) {
+  const name = s(f, 'name'); if (!name) return;
+  await q(db().from('members').insert({ name, status: 'candidate', role: 'مرشح', department_id: n(s(f, 'department_id')), custom: { stage: s(f, 'stage'), skills: s(f, 'skills'), source: s(f, 'source') } }));
+  all();
+}
+export async function addTest(f: FormData) {
+  const id = s(f, 'member_id'); const score = Number(s(f, 'score') || 0);
+  await q(db().from('entries').insert({ member_id: id, kind: s(f, 'kind') || 'test', value: score, text: s(f, 'text'), occurred_on: todayISO() }));
+  all();
+}
+export async function setStage(f: FormData) { await patchCustom(s(f, 'id'), { stage: s(f, 'stage') }); all(); }
+export async function decideCandidate(f: FormData) {
+  const ok = s(f, 'd') === 'yes';
+  await q(db().from('members').update({ status: ok ? 'active' : 'archived', role: ok ? 'عضو' : 'مرشح مرفوض' }).eq('id', s(f, 'id')));
+  await audit(ok ? 'accept_candidate' : 'reject_candidate', { id: s(f, 'id') }); all();
+}
+export async function memberNotesToVault(f: FormData) {
+  const id = s(f, 'id');
+  const m = await one<any>(db().from('members').select('name,private_notes,departments(name)').eq('id', id).single());
+  if (!m?.private_notes) return;
+  await vaultInsert(m.name, m.private_notes, Number(s(f, 'imp')), s(f, 'cat') || m.departments?.name || 'أشخاص');
+  await q(db().from('members').update({ private_notes: '' }).eq('id', id)); all();
+}
+
+// مخي
+type Plan = { id: string; text: string; horizon: string; status: 'open' | 'doing' | 'done'; created: string; touched: string };
+const getPlan = () => getKV<Plan[]>('plan', []);
+async function pushPlan(text: string, horizon: string) {
+  const t = todayISO(); const p = await getPlan();
+  p.unshift({ id: Date.now().toString(36), text, horizon, status: 'open', created: t, touched: t }); await setKV('plan', p);
+}
+// خانة واحدة: "خطة:/هدف:" ← الخطة · "فكرة:" ← الأفكار · "فكرني:" ← تذكير · غير كده ← ملاحظة
+export async function addThought(f: FormData) {
+  const t = s(f, 'text'); if (!t) return;
+  const m = t.match(/^\s*(خطة|خطه|هدف|فكرة|فكره|فكرني|فكّرني|تذكير)\s*[:：]\s*([\s\S]+)/);
+  const body = m ? m[2].trim() : t;
+  if (m && /خط|هدف/.test(m[1])) await pushPlan(body, s(f, 'horizon') || 'الأسبوع');
+  else if (m && /فكر[ةه]$/.test(m[1])) await q(db().from('ideas').insert({ text: body }));
+  else if (m) await q(db().from('reminders').insert({ text: body, due_on: todayISO() }));
+  else await q(db().from('notes').insert({ text: body }));
+  all();
+}
+export async function addPlan(f: FormData) { const t = s(f, 'text'); if (t) await pushPlan(t, s(f, 'horizon') || 'الأسبوع'); all(); }
+export async function setPlan(f: FormData) {
+  const p = await getPlan(); const x = p.find(i => i.id === s(f, 'id')); if (!x) return;
+  if (s(f, 'status')) x.status = s(f, 'status') as Plan['status'];
+  if (s(f, 'horizon')) x.horizon = s(f, 'horizon');
+  if (s(f, 'text')) x.text = s(f, 'text');
+  x.touched = todayISO(); await setKV('plan', p); all();
+}
+export async function delPlan(f: FormData) { await setKV('plan', (await getPlan()).filter(i => i.id !== s(f, 'id'))); all(); }
+export async function noteTo(f: FormData) {
+  const id = s(f, 'id'), to = s(f, 'to');
+  const note = await one<any>(db().from('notes').select('text').eq('id', id).single()); if (!note) return;
+  if (to === 'plan') await pushPlan(note.text, s(f, 'horizon') || 'الأسبوع');
+  if (to === 'idea') await q(db().from('ideas').insert({ text: note.text }));
+  await q(db().from('notes').delete().eq('id', id)); all();
+}
+export async function saveSpark(f: FormData) { await q(db().from('notes').insert({ text: s(f, 'text') })); all(); }
+// فكّرلي: Groq بيشوف خطتك وأفكارك وحال الأقسام ويطلّع 3 أفكار
+export async function brainThink(_: any, f: FormData): Promise<{ ideas?: string[]; error?: string }> {
+  if (!aiReady()) return { error: 'Groq مش متوصل' };
+  const { brain } = await import('@/lib/brain');
+  const b = await brain();
+  const ctx = [
+    'خطتي: ' + b.plan.filter(p => p.status !== 'done').map(p => `[${p.horizon}] ${p.text}`).join(' | '),
+    'الأقسام: ' + b.depts.map(d => `${d.name} (${d.size}): ${d.verdicts.map(v => v.label + (v.why ? ' - ' + v.why : '')).join('، ')}`).join(' | '),
+    'آخر أفكاري: ' + b.notes.slice(0, 12).map(n => n.text.slice(0, 120)).join(' | '),
+    'أفكار معلقة: ' + b.ideas.slice(0, 8).map(i => i.text.slice(0, 80)).join(' | '),
+    'إشارات النظام: ' + b.sparks.map(x => x.text).join(' | '),
+  ].join('\n');
+  const focus = s(f, 'focus');
+  try {
+    const out = await chat('إنت شريك تفكير لقائد فريق روبوتكس طلابي (AXIS-X). بتتكلم مصري، مختصر جدًا. طلّع 3 أفكار عملية جديدة مش مكررة من البيانات، كل فكرة سطر واحد فيه: الفكرة + ليه (من البيانات) + أول خطوة. ممكن تستلف أفكار من مجالات تانية (رياضة، شركات، تعليم). رجّع JSON: {"ideas":["..","..",".."]}',
+      ctx + (focus ? `\nركّز على: ${focus}` : ''), true);
+    const j = parseJSON(out); const ideas = (j?.ideas ?? []).map(String).filter(Boolean).slice(0, 3);
+    return ideas.length ? { ideas } : { error: 'مطلعش حاجة، جرّب تاني' };
+  } catch (e: any) { return { error: e.message }; }
+}
+
 // الملاحظات والتذكيرات والوارد
 export async function addNote(f: FormData) { const t = s(f, 'text'); if (t) await q(db().from('notes').insert({ text: t, member_id: n(s(f, 'member_id')), project_id: n(s(f, 'project_id')), private: s(f, 'private') !== '0' })); all(); }
 export async function deleteNote(f: FormData) { await q(db().from('notes').delete().eq('id', s(f, 'id'))); all(); }
@@ -283,8 +371,35 @@ export async function inboxRetry(f: FormData) {
 }
 
 // الخزنة
-export async function addVault(f: FormData) { if (!(await vaultOk())) return; await q(db().from('vault').insert({ title: s(f, 'title'), body: s(f, 'body') })); revalidatePath('/vault'); }
-export async function deleteVault(f: FormData) { if (!(await vaultOk())) return; await q(db().from('vault').delete().eq('id', s(f, 'id'))); revalidatePath('/vault'); }
+// الخزنة: الأهمية والقسم في kv 'vault_meta' {id: {imp: 1..3, cat}}
+type VMeta = Record<string, { imp: number; cat: string }>;
+async function setMeta(id: string, imp: number, cat: string) {
+  const m = await getKV<VMeta>('vault_meta', {}); m[id] = { imp: Math.min(3, Math.max(1, imp || 2)), cat: cat || 'عام' }; await setKV('vault_meta', m);
+}
+async function vaultInsert(title: string, body: string, imp: number, cat: string) {
+  const { data, error } = await db().from('vault').insert({ title: title || body.split('\n')[0].slice(0, 60) || 'ملاحظة', body }).select('id').single();
+  if (error) throw new Error(error.message);
+  await setMeta(data.id, imp, cat);
+}
+export async function addVault(f: FormData) { if (!(await vaultOk())) return; await vaultInsert(s(f, 'title'), s(f, 'body'), Number(s(f, 'imp')), s(f, 'cat')); revalidatePath('/vault'); }
+export async function editVault(f: FormData) {
+  if (!(await vaultOk())) return;
+  await q(db().from('vault').update({ title: s(f, 'title'), body: s(f, 'body') }).eq('id', s(f, 'id')));
+  await setMeta(s(f, 'id'), Number(s(f, 'imp')), s(f, 'cat')); revalidatePath('/vault');
+}
+// أي ملاحظة تتنقل للخزنة (من غير ما تفتحها) وتتمسح من مكانها
+export async function noteToVault(f: FormData) {
+  const id = s(f, 'id'); const note = await one(db().from('notes').select('text').eq('id', id).single());
+  if (!note) return;
+  await vaultInsert(s(f, 'title'), note.text, Number(s(f, 'imp')), s(f, 'cat'));
+  await q(db().from('notes').delete().eq('id', id)); all();
+}
+export async function setVaultCode(f: FormData) {
+  const c = s(f, 'code'); if (c.length < 4) return;
+  if (!(await vaultOk())) { const cur = (await getKV<string>('vault_code', '')) || process.env.VAULT_CODE || ''; if (!safeEqual(s(f, 'old'), cur)) return; }
+  await setKV('vault_code', c); all();
+}
+export async function deleteVault(f: FormData) { if (!(await vaultOk())) return; const id = s(f, 'id'); await q(db().from('vault').delete().eq('id', id)); const m = await getKV<VMeta>('vault_meta', {}); delete m[id]; await setKV('vault_meta', m); revalidatePath('/vault'); }
 
 // رأيك في الاقتراحات (بيتعلم منه)
 export async function feedback(f: FormData) { await q(db().from('feedback').insert({ kind: s(f, 'kind'), useful: s(f, 'useful') === '1' })); all(); }
@@ -292,9 +407,25 @@ export async function feedback(f: FormData) { await q(db().from('feedback').inse
 // الإعدادات
 export async function saveSettings(f: FormData) {
   const cur = await getKV<any>('settings', {});
-  for (const k of ['silenceDays', 'readyPositives', 'needNegatives', 'morningTop']) if (f.has(k)) cur[k] = Number(s(f, k));
+  const NUM = ['silenceDays', 'readyPositives', 'needNegatives', 'morningTop', 'temperature', 'minDept', 'maxLoad', 'chronicWeeks', 'followEvery', 'wNeed', 'wReady', 'wNew', 'wDay', 'wFresh'];
+  const TXT = ['model', 'stages', 'horizons', 'vaultCats'];
+  for (const k of NUM) if (f.has(k) && s(f, k) !== '') cur[k] = Number(s(f, k));
+  for (const k of TXT) if (f.has(k)) cur[k] = s(f, k);
+  if (f.has('_morning')) cur.morningOn = f.get('morningOn') === 'on';
   await setKV('settings', cur); all();
 }
+export async function resetSettings() { await setKV('settings', {}); all(); }
+// الإشارات: تعديل الاسم والقيمة والزرار السريع والإخفاء، أو نوع جديد
+export async function saveKind(f: FormData) {
+  const over = await getKV<Record<string, any>>('kinds', {});
+  let k = s(f, 'k');
+  if (!k) { if (!s(f, 'label')) return; k = 'c_' + Date.now().toString(36); over[k] = { custom: true, group: s(f, 'group') || 'مخصص' }; }
+  over[k] = { ...(over[k] ?? {}), label: s(f, 'label') || undefined, value: Number(s(f, 'value') || 0), quick: f.get('quick') === 'on', hidden: f.get('hidden') === 'on' };
+  if (s(f, 'group')) over[k].group = s(f, 'group');
+  await setKV('kinds', over); all();
+}
+export async function resetKind(f: FormData) { const over = await getKV<Record<string, any>>('kinds', {}); delete over[s(f, 'k')]; await setKV('kinds', over); all(); }
+export async function addCustomFieldDef(f: FormData) { const k = s(f, 'key'); if (!k) return; const cur = await getKV<string[]>('custom_fields', []); if (!cur.includes(k)) await setKV('custom_fields', [...cur, k]); all(); }
 export async function addDepartment(f: FormData) { const name = s(f, 'name'); if (name) await q(db().from('departments').insert({ name })); all(); }
 export async function renameDepartment(f: FormData) { await q(db().from('departments').update({ name: s(f, 'name') }).eq('id', s(f, 'id'))); all(); }
 export async function deleteDepartment(f: FormData) { await q(db().from('departments').delete().eq('id', s(f, 'id'))); all(); }

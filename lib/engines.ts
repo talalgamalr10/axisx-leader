@@ -1,6 +1,6 @@
 // محركات الرادار: قواعد وحسابات بتشتغل جوه الموقع من غير ذكاء اصطناعي
 import { db, rows, getKV } from './db';
-import { kindValue, kindLabel } from './kinds';
+import { kindValue, kindLabel, loadKinds } from './kinds';
 import { todayISO, daysBetween, addDays } from './dates';
 
 export type Item = {
@@ -15,7 +15,8 @@ export type Item = {
 
 export type MemberState = {
   id: string; name: string; dept: string; role: string; leader_id?: string;
-  status: 'need' | 'ready' | 'ok';
+  status: 'need' | 'ready' | 'ok' | 'new';
+  followDays: number; priority: number;
   reasons: string[];
   lastEntry?: string; silence: number;
   pos14: number; neg14: number; trend: number; shiftWeek?: string;
@@ -27,11 +28,25 @@ export const DEFAULT_SETTINGS = {
   readyPositives: 3,
   needNegatives: 2,
   morningTop: 3,
+  morningOn: true,
+  model: '',
+  temperature: 0.2,
+  // الأقسام
+  minDept: 2, maxLoad: 3, chronicWeeks: 3,
+  // المتابعة
+  followEvery: 2, wNeed: 50, wReady: 25, wNew: 15, wDay: 3, wFresh: 4,
+  // المرشحين والخطة
+  stages: 'مقابلة، اختبار، تجربة، قرار',
+  horizons: 'الأسبوع، الشهر، الترم',
+  vaultCats: 'خطط، أسرار، أشخاص، أفكار',
 };
+export type Settings = typeof DEFAULT_SETTINGS;
 
-export async function settings() {
-  return { ...DEFAULT_SETTINGS, ...(await getKV('settings', {})) };
+export async function settings(): Promise<Settings> {
+  const [s] = await Promise.all([getKV('settings', {}), loadKinds()]);
+  return { ...DEFAULT_SETTINGS, ...s };
 }
+export const list = (t: string) => String(t ?? '').split(/[،,\n]/).map(x => x.trim()).filter(Boolean);
 
 // خوارزمية CUSUM: بتلقط اللحظة اللي المتوسط نزل فيها
 export function cusumDown(series: number[], k = 0.5, h = 2) {
@@ -100,15 +115,20 @@ export async function radar() {
     const newSinceFollow = es.filter(e => !m.last_followed_at || e.created_at > m.last_followed_at).length;
     const reasons: string[] = [];
     let status: MemberState['status'] = 'ok';
-    if (silence >= S.silenceDays) reasons.push(silence >= 99 ? 'مفيش أي حاجة متسجلة عنه' : `مفيش أخبار من ${silence} يوم`);
+    const empty = es.length === 0;
+    if (!empty && silence >= S.silenceDays) reasons.push(`مفيش أخبار من ${silence} يوم`);
     if (neg14 >= S.needNegatives) reasons.push(`${neg14} إشارات سلبية في أسبوعين`);
     if (overdue) reasons.push(`${overdue} مهمة متأخرة`);
     if (openPromises) reasons.push(`${openPromises} وعد عدّى ميعاده`);
     if (shift >= 0) reasons.push(`أداؤه اتغير للأسوأ من حوالي ${8 - shift} أسابيع`);
     if (trend <= -2 && !reasons.length) reasons.push('الزخم نازل عن الشهر اللي فات');
     if (reasons.length) status = 'need';
+    else if (empty) { status = 'new'; reasons.push('لسه مفيش حاجة متسجلة'); }
     else if (pos14 >= S.readyPositives && neg14 === 0) { status = 'ready'; reasons.push(`${pos14} إشارات إيجابية في أسبوعين ومفيش سلبي`); }
-    return { id: m.id, name: m.name, dept: m.departments?.name ?? '', role: m.role, leader_id: m.leader_id, status, reasons, lastEntry: last, silence, pos14, neg14, trend, shiftWeek: shift >= 0 ? String(8 - shift) : undefined, overdue, openPromises, newSinceFollow, last_followed_at: m.last_followed_at };
+    // أولوية المتابعة: الحالة + أيام من آخر متابعة + الجديد اللي اتسجل من بعدها
+    const followDays = m.last_followed_at ? daysBetween(String(m.last_followed_at).slice(0, 10), today) : 99;
+    const priority = (status === 'need' ? S.wNeed : status === 'ready' ? S.wReady : status === 'new' ? S.wNew : 0) + Math.min(followDays, 14) * S.wDay + newSinceFollow * S.wFresh - (followDays < Math.max(1, S.followEvery) ? 100 - followDays * 10 : 0);
+    return { followDays, priority, id: m.id, name: m.name, dept: m.departments?.name ?? '', role: m.role, leader_id: m.leader_id, status, reasons, lastEntry: last, silence, pos14, neg14, trend, shiftWeek: shift >= 0 ? String(8 - shift) : undefined, overdue, openPromises, newSinceFollow, last_followed_at: m.last_followed_at };
   });
 
   const items: Item[] = [];
@@ -129,8 +149,8 @@ export async function radar() {
     const late = open.filter(t => t.due && t.due < today).length;
     if (late >= 2) items.push({ kind: 'project_stuck', level: 'need', title: `مشروع ${p.name} فيه ${late} مهام متأخرة`, why: 'شوف إيه اللي معطله', href: '/projects', confidence: 0.75, score: 48 });
   }
-  for (const r of reminders.filter(r => r.due_on && r.due_on <= today)) items.push({ kind: 'reminder', level: 'need', title: r.text, why: 'تذكير النهارده', href: '/notes', confidence: 1, score: 70 });
-  for (const i of ideas.filter(i => i.next_resurface && i.next_resurface <= today).slice(0, 2)) items.push({ kind: 'idea_resurface', level: 'info', title: `فكرة رجعتلك: ${i.text}`, why: 'لسه في وقتها؟ طوّرها أو ارميها', href: '/ideas', confidence: 0.5, score: 20 });
+  for (const r of reminders.filter(r => r.due_on && r.due_on <= today)) items.push({ kind: 'reminder', level: 'need', title: r.text, why: 'تذكير النهارده', href: '/brain', confidence: 1, score: 70 });
+  for (const i of ideas.filter(i => i.next_resurface && i.next_resurface <= today).slice(0, 2)) items.push({ kind: 'idea_resurface', level: 'info', title: `فكرة رجعتلك: ${i.text}`, why: 'لسه في وقتها؟ طوّرها أو ارميها', href: '/brain', confidence: 0.5, score: 20 });
   // الوعود اللي إنت قايلها
   const mine = promises.filter(p => p.by_me && p.due && p.due < today);
   if (mine.length) items.push({ kind: 'my_promises', level: 'need', title: `عندك ${mine.length} وعد عدّى ميعاده`, why: mine.map(p => `${name(p.member_id)}: ${p.text}`).join(' · '), href: '/', confidence: 0.9, score: 65 });
@@ -147,6 +167,7 @@ export async function radar() {
 export function summaryLine(s: MemberState) {
   if (s.status === 'need') return s.reasons[0];
   if (s.status === 'ready') return 'جاهز لتحدي';
+  if (s.status === 'new') return 'لسه مفيش بيانات';
   return s.lastEntry ? `آخر حاجة ${s.silence === 0 ? 'النهارده' : `من ${s.silence} يوم`}` : 'مفيش بيانات';
 }
 

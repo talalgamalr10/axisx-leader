@@ -31,7 +31,6 @@ export default async function Projects({ searchParams }: { searchParams: Promise
       <div className="row between"><h1>المشاريع</h1>
         <div className="row">{['active', 'paused', 'done', 'all'].map(k => <Link key={k} href={`?s=${k}`}><button className={`sm ${show === k ? 'on' : ''}`}>{k === 'all' ? 'الكل' : PS[k]}</button></Link>)}</div>
       </div>
-      <p className="sub">كل مشروع ومهامه. المهمة اللي مالهاش صاحب بيقترحلك الأنسب ليها.</p>
 
       <div className="stack">
         {list.map((p: any, n) => {
@@ -99,7 +98,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
             </section>
           );
         })}
-        {list.length === 0 && <div className="empty">مفيش مشاريع هنا.</div>}
+        {list.length === 0 && <div className="empty">فاضي</div>}
       </div>
 
       <form action={addProject} className="card stack" style={{ marginTop: 18 }}>

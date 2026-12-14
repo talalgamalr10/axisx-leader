@@ -4,11 +4,16 @@ import { radar, summaryLine } from '@/lib/engines';
 import Setup from '@/components/Setup';
 import { addMember, bulkAttendance } from '../actions';
 import { todayISO } from '@/lib/dates';
+import { Avatar } from '@/components/Viz';
+import TeamView from '@/components/TeamView';
+import DeptsView from '@/components/DeptsView';
+import Candidates from '@/components/Candidates';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Members() {
+export default async function Members({ searchParams }: { searchParams: Promise<{ v?: string }> }) {
   if (!configured()) return <Setup />;
+  const view = (await searchParams).v ?? 'list';
   const [{ states }, depts, archived] = await Promise.all([radar(), rows(db().from('departments').select('id,name').order('sort')), rows(db().from('members').select('id,name').eq('status', 'archived'))]);
   const groups = depts.map(d => ({ d, list: states.filter(s => s.dept === d.name) }));
   const none = states.filter(s => !s.dept);
@@ -16,24 +21,30 @@ export default async function Members() {
   const leaders = states.filter(s => s.role.includes('قائد'));
   return (
     <main className="wrap">
-      <div className="row between"><h1>الأعضاء</h1><span className="muted">{states.length} عضو</span></div>
-      <p className="sub">اضغط على أي عضو لصفحته.</p>
-      {groups.map(({ d, list }) => (
+      <div className="row between" style={{ marginBottom: 14 }}>
+        <h1 style={{ margin: 0 }}>الفريق</h1>
+        <div className="tabs">{([['list', 'الأعضاء'], ['depts', 'الأقسام'], ['map', 'الخريطة'], ['cand', 'المرشحين'], ['add', '+ حضور']] as const).map(([k, l]) => <Link key={k} href={k === 'list' ? '/members' : `/members?v=${k}`} className={view === k ? 'on' : ''}>{l}</Link>)}</div>
+      </div>
+      {view === 'map' && <TeamView />}
+      {view === 'depts' && <DeptsView />}
+      {view === 'cand' && <Candidates />}
+      {view === 'list' && <>
+      {groups.filter(g => g.list.length).map(({ d, list }) => (
         <section key={d.id || 'none'} style={{ marginBottom: 20 }}>
-          <h2>{d.name} <span className="muted">({list.length})</span></h2>
+          <h2>{d.name} <span className="muted">{list.length}</span></h2>
           <div className="grid g3">
             {list.map((s, n) => (
-              <Link key={s.id} href={`/members/${s.id}`} className={`card link ${s.status === 'ok' ? '' : s.status}`} style={{ '--i': n } as any}>
-                <div className="row between"><b>{s.name}</b><span className={`pill ${s.status}`}>{s.status === 'need' ? 'محتاج انتباه' : s.status === 'ready' ? 'جاهز لتحدي' : 'ماشي'}</span></div>
-                <div className="muted">{s.role}</div>
-                <div className="muted s" style={{ marginTop: 6 }}>{summaryLine(s)}</div>
+              <Link key={s.id} href={`/members/${s.id}`} className="card link mcard" style={{ '--i': n } as any}>
+                <Avatar name={s.name} status={s.status} size={46} />
+                <div style={{ minWidth: 0 }}><b>{s.name}</b><div className="muted">{s.role}</div><div className="muted ell">{summaryLine(s)}</div></div>
               </Link>
             ))}
           </div>
         </section>
       ))}
 
-      <div className="grid g2">
+      </>}
+      {view === 'add' && <div className="grid g2">
         <form action={addMember} className="card stack">
           <h2>عضو جديد</h2>
           <input name="name" placeholder="الاسم" required />
@@ -56,7 +67,7 @@ export default async function Members() {
           </div>
           <button className="primary">سجّل</button>
         </form>
-      </div>
+      </div>}
       {archived.length > 0 && <p className="muted" style={{ marginTop: 16 }}>أعضاء سابقين: {archived.map(a => <Link key={a.id} href={`/members/${a.id}`}>{a.name} </Link>)}</p>}
     </main>
   );

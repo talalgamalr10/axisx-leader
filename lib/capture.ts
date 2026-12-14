@@ -1,13 +1,13 @@
 // الوارد: أي كلام بتبعته بيتفهم ويتوزع على مكانه
 import { db, rows, one, audit, setKV, getKV } from './db';
 import { chat, parseJSON, aiReady, Msg } from './groq';
-import { KINDS, kindLabel, coach } from './kinds';
+import { KINDS, kindLabel, coach, loadKinds } from './kinds';
 import { todayISO } from './dates';
 import { radar, summaryLine } from './engines';
 import { guideForPrompt, addLesson } from './guide';
 
 type Parsed = {
-  type: 'signal' | 'note' | 'idea' | 'task' | 'reminder' | 'promise' | 'attendance' | 'update_member' | 'vault' | 'question';
+  type: 'signal' | 'note' | 'idea' | 'plan' | 'task' | 'reminder' | 'promise' | 'attendance' | 'update_member' | 'vault' | 'question';
   member?: string | null; related_member?: string | null; project?: string | null;
   kind?: string | null; text: string; due?: string | null; by_me?: boolean;
   field?: string | null; value?: string | null;
@@ -27,7 +27,7 @@ const LIST = (ctx: any, today: string) => `النهارده ${today}.
 المشاريع: ${ctx.projects.map((p: any) => p.name).join('، ') || 'مفيش'}.
 الأقسام: ${ctx.depts.map((d: any) => d.name).join('، ')}.`;
 
-const SHAPE = `{"understood":"جملة واحدة بالعامية: فهمت إيه","items":[{"type":"signal|note|idea|task|reminder|promise|attendance|update_member|vault|question","member":"اسم بالظبط أو null","related_member":null,"project":null,"kind":null,"text":"","due":"YYYY-MM-DD أو null","by_me":false,"field":null,"value":null}],"doubts":["حاجة مش متأكد منها"],"reply":"رد قصير جدًا"}`;
+const SHAPE = `{"understood":"جملة واحدة بالعامية: فهمت إيه","items":[{"type":"signal|note|idea|plan|task|reminder|promise|attendance|update_member|vault|question","member":"اسم بالظبط أو null","related_member":null,"project":null,"kind":null,"text":"","due":"YYYY-MM-DD أو null","by_me":false,"field":null,"value":null}],"doubts":["حاجة مش متأكد منها"],"reply":"رد قصير جدًا"}`;
 
 // قبل: يقرا الإرشاد ويفهم
 const READ = (guide: string, ctx: any, today: string) => `إنت مساعد قيادة لطلال. اقرا الإرشاد ده كويس الأول، ومتعملش حاجة برّاه.
@@ -110,10 +110,20 @@ export async function apply(items: Parsed[], ctx: any, source: string): Promise<
         await db().from('promises').insert({ text, member_id: m?.id ?? null, by_me: Boolean(it.by_me), due: it.due || null });
         out.lines.push(`وعد ${it.by_me ? 'منك' : `من ${m?.name ?? '؟'}`}`);
         break;
-      case 'vault':
-        await db().from('vault').insert({ title: text.slice(0, 60), body: text });
-        out.lines.push('اتحفظت في الخزنة');
+      case 'vault': {
+        const { data: v } = await db().from('vault').insert({ title: text.slice(0, 60), body: text }).select('id').single();
+        const imp = Math.min(3, Math.max(1, Number(it.value) || 2)), cat = it.field || 'عام';
+        if (v) { const meta = await getKV<any>('vault_meta', {}); meta[v.id] = { imp, cat }; await setKV('vault_meta', meta); }
+        out.lines.push(`اتحفظت في الخزنة (${cat})`);
         break;
+      }
+      case 'plan': {
+        const plan = await getKV<any[]>('plan', []);
+        plan.unshift({ id: Date.now().toString(36) + plan.length, text, horizon: it.field || 'الأسبوع', status: 'open', created: today, touched: today });
+        await setKV('plan', plan);
+        out.lines.push(`في خطتك (${it.field || 'الأسبوع'})`);
+        break;
+      }
       case 'update_member': {
         if (!m) { out.lines.push('مش عارف أنهي عضو تقصده'); break; }
         out.lines.push(await updateMemberField(m.id, it.field ?? '', it.value ?? ''));
@@ -190,7 +200,8 @@ export function describe(it: Parsed, ctx: any): { line: string; ok: boolean } {
     case 'task': return { line: `مهمة: "${short}" ← ${m ? m.name : 'من غير مسؤول'}${proj}${when}`, ok: true };
     case 'reminder': return { line: `تذكير ${it.due || 'النهارده'}: "${short}"`, ok: true };
     case 'promise': return { line: `وعد ${it.by_me ? 'منك' : `من ${m?.name ?? '؟'}`}: "${short}"${when}`, ok: Boolean(it.by_me || m) };
-    case 'vault': return { line: `🔒 الخزنة: "${short.slice(0, 30)}…"`, ok: true };
+    case 'vault': return { line: `🔒 الخزنة${it.field ? ` · ${it.field}` : ''}${Number(it.value) === 3 ? ' · مهم جدًا' : ''}: "${short.slice(0, 30)}…"`, ok: true };
+    case 'plan': return { line: `خطتي (${it.field || 'الأسبوع'}): "${short}"`, ok: true };
     case 'update_member':
       if (!m) return { line: '⚠️ تعديل لعضو مش واضح', ok: false };
       return { line: `تعديل ${m.name}: ${FIELD_LABEL[it.field ?? ''] ?? it.field} ← ${it.value}`, ok: true };
@@ -228,6 +239,7 @@ export async function capture(text: string, source: string) {
 
 // 2) طلال وافق: سجّل
 export async function confirmDraft(id: string) {
+  await loadKinds();
   const d = await getKV<Draft | null>(`draft:${id}`, null);
   if (!d) return { lines: ['المسودة دي اتسجلت أو اتلغت قبل كده'] };
   const ctx = await context();
