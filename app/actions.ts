@@ -1,0 +1,304 @@
+'use server';
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { revalidatePath } from 'next/cache';
+import { db, one, rows, audit, setKV, getKV } from '@/lib/db';
+import { makeToken, safeEqual, checkToken } from '@/lib/session';
+import { capture, answer, confirmDraft, reviseDraft, cancelDraft, updateMemberField, chatSend, chatSetResult } from '@/lib/capture';
+import { DEFAULT_GUIDE, LESSONS_KEY } from '@/lib/guide';
+import { KINDS, coach } from '@/lib/kinds';
+import { bkt } from '@/lib/engines';
+import { chat, aiReady } from '@/lib/groq';
+import { todayISO } from '@/lib/dates';
+
+const s = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
+const n = (v: string) => (v === '' ? null : v);
+const all = () => revalidatePath('/', 'layout');
+async function q(p: PromiseLike<{ error: any }>) { const { error } = await p; if (error) throw new Error(error.message); }
+
+// الدخول
+export async function login(_: any, f: FormData) {
+  const pass = s(f, 'password');
+  if (!process.env.APP_PASSWORD) return { error: 'لازم تحط APP_PASSWORD في الإعدادات الأول' };
+  if (!safeEqual(pass, process.env.APP_PASSWORD)) { await new Promise(r => setTimeout(r, 800)); return { error: 'كلمة السر غلط' }; }
+  (await cookies()).set('ax_session', await makeToken('app'), { httpOnly: true, secure: true, sameSite: 'lax', maxAge: 30 * 86400, path: '/' });
+  redirect('/');
+}
+export async function logout() { (await cookies()).delete('ax_session'); (await cookies()).delete('ax_vault'); redirect('/login'); }
+
+export async function vaultUnlock(_: any, f: FormData) {
+  if (!process.env.VAULT_CODE || !safeEqual(s(f, 'code'), process.env.VAULT_CODE)) { await new Promise(r => setTimeout(r, 800)); return { error: 'الرمز غلط' }; }
+  (await cookies()).set('ax_vault', await makeToken('vault'), { httpOnly: true, secure: true, sameSite: 'strict', maxAge: 12 * 3600, path: '/vault' });
+  redirect('/vault');
+}
+export async function vaultLock() { (await cookies()).delete('ax_vault'); redirect('/vault'); }
+async function vaultOk() { return checkToken('vault', (await cookies()).get('ax_vault')?.value); }
+
+// التسجيل السريع
+export async function captureAction(text: string) {
+  try { return await capture(text, 'site'); } catch (e: any) { return { error: e.message }; }
+}
+export async function confirmDraftAction(id: string) {
+  try { const r = await confirmDraft(id); all(); return r; } catch (e: any) { return { error: e.message, lines: [] }; }
+}
+export async function reviseDraftAction(id: string, fix: string) {
+  try { return (await reviseDraft(id, fix)) ?? { error: 'المسودة انتهت' }; } catch (e: any) { return { error: e.message }; }
+}
+export async function cancelDraftAction(id: string) { return cancelDraft(id); }
+
+// الشات
+export async function chatAction(text: string) { try { return { log: await chatSend(text) }; } catch (e: any) { return { error: e.message }; } }
+export async function chatConfirm(id: string) { const r = await confirmDraft(id); all(); return { log: await chatSetResult(id, r.lines) }; }
+export async function chatCancel(id: string) { await cancelDraft(id); return { log: await chatSetResult(id, ['اتلغت، مفيش حاجة اتسجلت']) }; }
+export async function chatRevise(id: string, fix: string) {
+  const p = await reviseDraft(id, fix); if (!p) return { error: 'المسودة انتهت' };
+  const log = await getKV<any[]>('chat', []);
+  log.push({ role: 'user', text: 'تصحيح: ' + fix, at: new Date().toISOString() }, { role: 'assistant', text: '', at: new Date().toISOString(), preview: p });
+  for (const m of log.slice(0, -1)) if (m.preview?.id === id) m.preview = { ...m.preview, id: null, plan: ['(اتصححت تحت)'], doubts: [] };
+  await setKV('chat', log); return { log };
+}
+export async function chatClear() { await setKV('chat', []); revalidatePath('/chat'); }
+
+// الإرشاد
+export async function saveGuide(f: FormData) { await setKV('guide', s(f, 'text')); await audit('guide', {}); revalidatePath('/guide'); }
+export async function resetGuide() { await setKV('guide', ''); revalidatePath('/guide'); }
+export async function addGuideLesson(f: FormData) {
+  const list = await getKV<any[]>(LESSONS_KEY, []);
+  list.push({ at: new Date().toISOString(), said: s(f, 'said'), fix: s(f, 'fix') });
+  await setKV(LESSONS_KEY, list.slice(-60)); revalidatePath('/guide');
+}
+export async function deleteGuideLesson(f: FormData) {
+  const at = s(f, 'at'); const list = await getKV<any[]>(LESSONS_KEY, []);
+  await setKV(LESSONS_KEY, list.filter(l => l.at !== at)); revalidatePath('/guide');
+}
+
+// الأعضاء
+export async function addMember(f: FormData) {
+  const name = s(f, 'name'); if (!name) return;
+  const { data } = await db().from('members').insert({ name, department_id: n(s(f, 'department_id')), role: s(f, 'role') || 'عضو', leader_id: n(s(f, 'leader_id')) }).select('id').single();
+  await audit('add_member', { name }); all();
+  if (data) redirect(`/members/${data.id}`);
+}
+export async function updateMember(f: FormData) {
+  const id = s(f, 'id'); const patch: any = {};
+  for (const k of ['name', 'role', 'current_work', 'goal', 'private_notes', 'status']) if (f.has(k)) patch[k] = s(f, k);
+  for (const k of ['department_id', 'leader_id']) if (f.has(k)) patch[k] = n(s(f, k));
+  if (f.has('joined_on')) patch.joined_on = n(s(f, 'joined_on'));
+  if (f.has('work_days')) patch.work_days = f.getAll('work_days').map(Number);
+  const before = await one(db().from('members').select('*').eq('id', id).single());
+  await q(db().from('members').update(patch).eq('id', id));
+  if (patch.department_id !== undefined && before?.department_id !== patch.department_id) {
+    const d = await one<any>(db().from('departments').select('name').eq('id', patch.department_id).maybeSingle());
+    await q(db().from('entries').insert({ member_id: id, kind: 'moved', text: `اتنقل لـ ${d?.name ?? 'من غير قسم'}` }));
+  }
+  await audit('update_member', { id, patch, before }); all();
+}
+export async function setCustomField(f: FormData) {
+  const id = s(f, 'id'), key = s(f, 'key'), value = s(f, 'value');
+  if (!key) return;
+  const m = await one<any>(db().from('members').select('custom').eq('id', id).single());
+  const custom = { ...(m?.custom ?? {}) };
+  if (f.get('remove')) delete custom[key]; else custom[key] = value;
+  await q(db().from('members').update({ custom }).eq('id', id));
+  // الحقول اللي بتضيفها بتبقى متاحة لكل الأعضاء
+  const fields = await getKV<string[]>('custom_fields', []);
+  if (!f.get('remove') && !fields.includes(key)) await setKV('custom_fields', [...fields, key]);
+  all();
+}
+export async function toggleSection(f: FormData) {
+  const id = s(f, 'id'), sec = s(f, 'section');
+  const m = await one<any>(db().from('members').select('hidden_sections').eq('id', id).single());
+  const h = new Set<string>(m?.hidden_sections ?? []);
+  h.has(sec) ? h.delete(sec) : h.add(sec);
+  await q(db().from('members').update({ hidden_sections: [...h] }).eq('id', id)); all();
+}
+export async function markFollowed(f: FormData) {
+  await q(db().from('members').update({ last_followed_at: new Date().toISOString() }).eq('id', s(f, 'id'))); all();
+}
+export async function addEntry(f: FormData) {
+  const kind = s(f, 'kind') || 'note';
+  const text = s(f, 'text');
+  await q(db().from('entries').insert({
+    member_id: s(f, 'member_id'), kind, text, value: kind === 'energy' ? Number(s(f, 'value') || 3) : (KINDS[kind]?.value ?? Number(s(f, 'value') || 0)),
+    related_member_id: n(s(f, 'related_member_id')), occurred_on: s(f, 'occurred_on') || todayISO(),
+  }));
+  all();
+
+}
+export async function deleteEntry(f: FormData) { await q(db().from('entries').delete().eq('id', s(f, 'id'))); all(); }
+export async function bulkAttendance(f: FormData) {
+  const day = s(f, 'occurred_on') || todayISO(), type = s(f, 'type') || 'attendance';
+  const inserts: any[] = [];
+  for (const [k, v] of f.entries()) if (k.startsWith('m_') && v) inserts.push({ member_id: k.slice(2), kind: `${type}_${v}`, value: KINDS[`${type}_${v}`]?.value ?? 0, occurred_on: day });
+  if (inserts.length) await q(db().from('entries').insert(inserts));
+  all();
+}
+
+// المهارات (تتبع الإتقان)
+export async function addMemberSkill(f: FormData) {
+  const name = s(f, 'skill'); if (!name) return;
+  let sk = await one<any>(db().from('skills').select('id').eq('name', name).maybeSingle());
+  if (!sk) sk = await one<any>(db().from('skills').insert({ name }).select('id').single());
+  await q(db().from('member_skills').upsert({ member_id: s(f, 'member_id'), skill_id: sk.id, mastery: Number(s(f, 'mastery') || 20) / 100 }));
+  all();
+}
+export async function updateMemberSkill(f: FormData) {
+  const patch: any = { updated_at: new Date().toISOString() };
+  if (f.has('mastery')) patch.mastery = Number(s(f, 'mastery')) / 100;
+  if (f.has('plan')) patch.plan = s(f, 'plan');
+  if (f.has('mentor_id')) patch.mentor_id = n(s(f, 'mentor_id'));
+  if (f.has('focus')) patch.focus = s(f, 'focus') === '1';
+  await q(db().from('member_skills').update(patch).eq('member_id', s(f, 'member_id')).eq('skill_id', s(f, 'skill_id')));
+  all();
+}
+export async function removeMemberSkill(f: FormData) { await q(db().from('member_skills').delete().eq('member_id', s(f, 'member_id')).eq('skill_id', s(f, 'skill_id'))); all(); }
+export async function makePlan(f: FormData) {
+  const memberId = s(f, 'member_id'), skillId = s(f, 'skill_id');
+  const [m, sk, ms, mentors] = await Promise.all([
+    one<any>(db().from('members').select('name,role,current_work,departments(name)').eq('id', memberId).single()),
+    one<any>(db().from('skills').select('name').eq('id', skillId).single()),
+    one<any>(db().from('member_skills').select('mastery').eq('member_id', memberId).eq('skill_id', skillId).single()),
+    rows(db().from('member_skills').select('mastery,members!member_skills_member_id_fkey(id,name)').eq('skill_id', skillId).neq('member_id', memberId).order('mastery', { ascending: false }).limit(1)),
+  ]);
+  const mentor = mentors[0];
+  let plan = `خطة 4 أسابيع لتطوير ${sk.name}:\n1. مهمة صغيرة سهلة فيها ${sk.name}\n2. مهمة متوسطة مع مراجعة\n3. مهمة كاملة لوحده\n4. يشرحها لزميل\nعلامة النجاح: يخلص مهمة صعبة في ${sk.name} في ميعادها من غير مساعدة.`;
+  if (aiReady()) {
+    plan = await chat('إنت مدرب قادة. اكتب خطة تطوير 4 أسابيع بالعامية المصرية، مختصرة جدًا: سطر لكل أسبوع فيه مهمة عملية متدرجة، وسطر أخير "علامة النجاح". من غير مقدمات.',
+      `العضو: ${m.name} (${m.departments?.name}، ${m.role}). شغله الحالي: ${m.current_work || 'مش معروف'}. المهارة: ${sk.name}. نسبة إتقانه الحالية ${Math.round((ms?.mastery ?? 0.2) * 100)}%. ${mentor ? `أقوى واحد فيها: ${mentor.members?.name}` : ''}`);
+  }
+  await q(db().from('member_skills').update({ plan, focus: true, mentor_id: mentor?.members?.id ?? null }).eq('member_id', memberId).eq('skill_id', skillId));
+  all();
+}
+
+// "حضّرلي" قبل ما تكلم عضو
+export async function prepMember(memberId: string) {
+  const [m, es, ps, ts] = await Promise.all([
+    one<any>(db().from('members').select('*,departments(name)').eq('id', memberId).single()),
+    rows(db().from('entries').select('kind,text,occurred_on').eq('member_id', memberId).order('occurred_on', { ascending: false }).limit(40)),
+    rows(db().from('promises').select('text,due,by_me').eq('member_id', memberId).eq('done', false)),
+    rows(db().from('tasks').select('title,due,status').eq('owner_id', memberId).neq('status', 'done')),
+  ]);
+  const data = `العضو ${m.name} (${m.departments?.name}، ${m.role}). شغله: ${m.current_work}. هدفه: ${m.goal}.
+آخر المسجل: ${es.map(e => `${e.occurred_on} ${KINDS[e.kind]?.label ?? e.kind} ${e.text ?? ''}`).join(' | ')}
+وعود مفتوحة: ${ps.map(p => `${p.by_me ? 'أنا' : 'هو'}: ${p.text}`).join(' | ') || 'مفيش'}
+مهام مفتوحة: ${ts.map(t => `${t.title} (${t.due ?? 'من غير ميعاد'})`).join(' | ') || 'مفيش'}`;
+  if (!aiReady()) return data;
+  return chat('إنت مساعد قيادة. جهّز لطلال ورقة قبل ما يكلم العضو، بالعامية، مختصرة جدًا: 3 نقط "إيه الجديد"، وسؤالين مفتوحين يسأله فيهم، ووعد لازم يتابعه. اوصف التصرفات ومتحكمش على الشخص.', data);
+}
+
+// الوعود
+export async function addPromise(f: FormData) {
+  await q(db().from('promises').insert({ member_id: n(s(f, 'member_id')), text: s(f, 'text'), by_me: s(f, 'by_me') === '1', due: n(s(f, 'due')) })); all();
+}
+export async function closePromise(f: FormData) {
+  const id = s(f, 'id'), kept = s(f, 'kept') === '1';
+  const p = await one<any>(db().from('promises').update({ done: true }).eq('id', id).select('*').single());
+  if (p?.member_id && !p.by_me) await q(db().from('entries').insert({ member_id: p.member_id, kind: kept ? 'promise_kept' : 'promise_broken', value: kept ? 1 : -1, text: p.text }));
+  all();
+}
+
+// المشاريع والمهام
+export async function addProject(f: FormData) {
+  await q(db().from('projects').insert({ name: s(f, 'name'), area_id: n(s(f, 'area_id')), owner_id: n(s(f, 'owner_id')), due: n(s(f, 'due')), description: s(f, 'description'), public: s(f, 'public') !== '0' })); all();
+}
+export async function updateProject(f: FormData) {
+  const patch: any = {};
+  for (const k of ['name', 'status', 'description']) if (f.has(k)) patch[k] = s(f, k);
+  for (const k of ['owner_id', 'area_id', 'due']) if (f.has(k)) patch[k] = n(s(f, k));
+  if (f.has('public')) patch.public = s(f, 'public') === '1';
+  await q(db().from('projects').update(patch).eq('id', s(f, 'id'))); all();
+}
+export async function addTask(f: FormData) {
+  const title = s(f, 'title'); if (!title) return;
+  await q(db().from('tasks').insert({ title, project_id: n(s(f, 'project_id')), owner_id: n(s(f, 'owner_id')), skill_id: n(s(f, 'skill_id')), due: n(s(f, 'due')), difficulty: Number(s(f, 'difficulty') || 2) })); all();
+}
+export async function setTaskStatus(f: FormData) {
+  const id = s(f, 'id'), status = s(f, 'status');
+  const t = await one<any>(db().from('tasks').select('*').eq('id', id).single());
+  const patch: any = { status };
+  if (status === 'done' && t.status !== 'done') {
+    const today = todayISO();
+    const onTime = !t.due || today <= t.due;
+    patch.done_at = new Date().toISOString(); patch.done_on_time = onTime;
+    if (t.owner_id) {
+      const early = t.due && today < t.due;
+      await q(db().from('entries').insert({ member_id: t.owner_id, project_id: t.project_id, kind: early ? 'early' : onTime ? 'on_time' : 'late_notice', value: onTime ? 1 : 0, text: t.title }));
+      // تحديث الإتقان (BKT)
+      if (t.skill_id) {
+        const ms = await one<any>(db().from('member_skills').select('mastery').eq('member_id', t.owner_id).eq('skill_id', t.skill_id).maybeSingle());
+        const p = bkt(ms?.mastery ?? 0.2, onTime);
+        await q(db().from('member_skills').upsert({ member_id: t.owner_id, skill_id: t.skill_id, mastery: p, updated_at: new Date().toISOString() }));
+      }
+    }
+  }
+  await q(db().from('tasks').update(patch).eq('id', id)); all();
+}
+export async function updateTask(f: FormData) {
+  const patch: any = {};
+  for (const k of ['owner_id', 'due', 'skill_id', 'project_id']) if (f.has(k)) patch[k] = n(s(f, k));
+  if (f.has('title')) patch.title = s(f, 'title');
+  await q(db().from('tasks').update(patch).eq('id', s(f, 'id'))); all();
+}
+export async function deleteTask(f: FormData) { await q(db().from('tasks').delete().eq('id', s(f, 'id'))); all(); }
+
+// اقتراح أنسب عضو لمهمة (محرك التوزيع)
+export async function suggestOwner(skillId: string | null) {
+  const [members, ms, tasks] = await Promise.all([
+    rows(db().from('members').select('id,name').eq('status', 'active')),
+    skillId ? rows(db().from('member_skills').select('member_id,mastery,focus').eq('skill_id', skillId)) : Promise.resolve([] as any[]),
+    rows(db().from('tasks').select('owner_id').neq('status', 'done')),
+  ]);
+  const load = (id: string) => tasks.filter(t => t.owner_id === id).length;
+  return members.map(m => {
+    const x = ms.find(y => y.member_id === m.id);
+    const mastery = x?.mastery ?? 0.1;
+    // أنسب واحد: يقدر عليها، مش محمّل، وأحسن لو دي النقطة اللي بيتطور فيها
+    const score = 0.5 * Math.min(1, mastery / 0.7) + 0.3 * (1 / (1 + load(m.id))) + (x?.focus ? 0.2 : 0);
+    return { id: m.id, name: m.name, score, why: `إتقان ${Math.round(mastery * 100)}% · عليه ${load(m.id)} مهام${x?.focus ? ' · بيتطور فيها' : ''}` };
+  }).sort((a, b) => b.score - a.score).slice(0, 3);
+}
+
+// الأفكار
+export async function addIdea(f: FormData) { const t = s(f, 'text'); if (t) await q(db().from('ideas').insert({ text: t, tags: s(f, 'tags').split(/[،,]/).map(x => x.trim()).filter(Boolean) })); all(); }
+export async function setIdea(f: FormData) {
+  const id = s(f, 'id'), status = s(f, 'status');
+  if (status === 'project') {
+    const i = await one<any>(db().from('ideas').select('text').eq('id', id).single());
+    const p = await one<any>(db().from('projects').insert({ name: i.text.slice(0, 80), description: i.text }).select('id').single());
+    await q(db().from('ideas').update({ status, project_id: p.id }).eq('id', id));
+  } else await q(db().from('ideas').update({ status }).eq('id', id));
+  all();
+}
+
+// الملاحظات والتذكيرات والوارد
+export async function addNote(f: FormData) { const t = s(f, 'text'); if (t) await q(db().from('notes').insert({ text: t, member_id: n(s(f, 'member_id')), project_id: n(s(f, 'project_id')), private: s(f, 'private') !== '0' })); all(); }
+export async function deleteNote(f: FormData) { await q(db().from('notes').delete().eq('id', s(f, 'id'))); all(); }
+export async function addReminder(f: FormData) { const t = s(f, 'text'); if (t) await q(db().from('reminders').insert({ text: t, due_on: s(f, 'due_on') || todayISO() })); all(); }
+export async function doneReminder(f: FormData) { await q(db().from('reminders').update({ done: true }).eq('id', s(f, 'id'))); all(); }
+export async function inboxDone(f: FormData) { await q(db().from('inbox').update({ status: 'done' }).eq('id', s(f, 'id'))); all(); }
+export async function inboxRetry(f: FormData) {
+  const i = await one<any>(db().from('inbox').select('text').eq('id', s(f, 'id')).single());
+  await q(db().from('inbox').delete().eq('id', s(f, 'id')));
+  await capture(i.text, 'site'); all();
+}
+
+// الخزنة
+export async function addVault(f: FormData) { if (!(await vaultOk())) return; await q(db().from('vault').insert({ title: s(f, 'title'), body: s(f, 'body') })); revalidatePath('/vault'); }
+export async function deleteVault(f: FormData) { if (!(await vaultOk())) return; await q(db().from('vault').delete().eq('id', s(f, 'id'))); revalidatePath('/vault'); }
+
+// رأيك في الاقتراحات (بيتعلم منه)
+export async function feedback(f: FormData) { await q(db().from('feedback').insert({ kind: s(f, 'kind'), useful: s(f, 'useful') === '1' })); all(); }
+
+// الإعدادات
+export async function saveSettings(f: FormData) {
+  const cur = await getKV<any>('settings', {});
+  for (const k of ['silenceDays', 'readyPositives', 'needNegatives', 'morningTop']) if (f.has(k)) cur[k] = Number(s(f, k));
+  await setKV('settings', cur); all();
+}
+export async function addDepartment(f: FormData) { const name = s(f, 'name'); if (name) await q(db().from('departments').insert({ name })); all(); }
+export async function renameDepartment(f: FormData) { await q(db().from('departments').update({ name: s(f, 'name') }).eq('id', s(f, 'id'))); all(); }
+export async function deleteDepartment(f: FormData) { await q(db().from('departments').delete().eq('id', s(f, 'id'))); all(); }
+export async function addArea(f: FormData) { const name = s(f, 'name'); if (name) await q(db().from('areas').insert({ name, metric: s(f, 'metric') })); all(); }
+export async function deleteArea(f: FormData) { await q(db().from('areas').delete().eq('id', s(f, 'id'))); all(); }
+export async function removeCustomFieldDef(f: FormData) { const k = s(f, 'key'); await setKV('custom_fields', (await getKV<string[]>('custom_fields', [])).filter(x => x !== k)); all(); }
+export async function memberFieldFromBot(memberId: string, field: string, value: string) { const m = await updateMemberField(memberId, field, value); all(); return m; }
