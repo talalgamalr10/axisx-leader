@@ -48,14 +48,14 @@ ${SHAPE}`;
 
 export type Understanding = { ctx: any; items: Parsed[]; understood: string; doubts: string[]; reply: string; checked: boolean };
 
-export async function understand(text: string, correction?: { before: Parsed[]; fix: string }): Promise<Understanding> {
+export async function understand(text: string, correction?: { before: Parsed[]; fix: string }, convo?: string): Promise<Understanding> {
   const ctx = await context();
   if (!aiReady()) return { ctx, items: [], understood: '', doubts: [], reply: '', checked: false };
   const guide = await guideForPrompt();
   const today = todayISO();
   const ask = correction
     ? `رسالة طلال: ${text}\nكنت فهمتها كده: ${JSON.stringify(correction.before)}\nطلال صحّحك: ${correction.fix}\nطبّق تصحيحه.`
-    : text;
+    : convo ? `آخر المحادثة (عشان تفهم الكلام الناقص زي "هو" أو "بالكامل"):\n${convo}\n\nرسالة طلال الجديدة: ${text}` : text;
   const first = parseJSON(await chat(READ(guide, ctx, today), ask, true)) ?? {};
   let out = first, checked = false;
   try {
@@ -251,10 +251,10 @@ export async function confirmDraft(id: string) {
 }
 
 // 3) طلال صحّح: يفهم تاني، ويحفظ التصحيح في الإرشاد عشان ميغلطش تاني
-export async function reviseDraft(id: string, fix: string) {
+export async function reviseDraft(id: string, fix: string, lesson = true) {
   const d = await getKV<Draft | null>(`draft:${id}`, null);
   if (!d) return null;
-  await addLesson(d.text, fix);
+  if (lesson) await addLesson(d.text, fix);
   const u = await understand(d.text, { before: d.items, fix });
   return makePreview(d.text, d.source, u, id);
 }
@@ -275,9 +275,12 @@ export function previewText(p: Preview) {
 
 // الشات جوه الموقع: نفس الفهم والموافقة، ومعاه ذاكرة المحادثة
 export type ChatMsg = { role: 'user' | 'assistant'; text: string; at: string; preview?: Preview };
-const CANCEL = /^\s*(لا+|لأ|استني+|استنى|الغي|إلغي|الغى|متسجل|ماتسجل|متحطش|ماتحطش|وقف)(\s|$|[،,!.])/;
+// ردود قصيرة واضحة على المسودة المفتوحة (أي حاجة أطول بتروح لـ Groq يفهمها)
+const CANCEL = /^\s*(لا+|لأ|لاء|استني+|استنى|الغيها|الغي|إلغي|الغى|متسجلش|ماتسجلش|متحطش|ماتحطش|بلاش|وقف)[\s.!؟?]*$/;
+const YES = /^\s*(اه|آه|ايوه|أيوه|ايوة|تمام|ماشي|اوك|ok|سجل|سجّل|سجلها|سجّلها|✓|صح|بالظبط|اكيد|أكيد)[\s.!]*$/i;
 // المحادثة: Groq شريك تفكير بيرد طبيعي، وبيقول لو في حاجة تستاهل تتسجل
-async function talk(text: string, history: Msg[]): Promise<{ reply: string; record: boolean }> {
+type Act = 'chat' | 'record' | 'confirm' | 'cancel' | 'fix';
+async function talk(text: string, history: Msg[], pending?: Preview): Promise<{ reply: string; act: Act }> {
   const S = await getKV<any>('settings', {});
   const model = S.model || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
   const [ms, ts, plan] = await Promise.all([
@@ -287,44 +290,66 @@ async function talk(text: string, history: Msg[]): Promise<{ reply: string; reco
   ]);
   const team = ms.map(m => `${m.name} (${m.departments?.name ?? ''}): ${ts.filter(t => t.owner_id === m.id).map(t => t.title + (t.status === 'doing' ? ' [شغال]' : '')).join('، ') || 'من غير تاسك'}`).join(' | ');
   const sys = `إنت شريك طلال وصاحبه في القيادة. طلال قائد فريق روبوتكس AXIS-X. إنت شغال على موديل ${model} من Groq.
-اتكلم معاه طبيعي جدًا بالعامية المصرية، زي صاحب فاهم. رد على اللي قاله هو بالظبط، اسأله لو محتاج، فكّر معاه، اقترح. مختصر ومن غير رغي ومن غير قوايم طويلة.
+اتكلم معاه طبيعي جدًا بالعامية المصرية، زي صاحب فاهم. رد على اللي قاله هو بالظبط، اسأله لو محتاج، فكّر معاه، اقترح. مختصر ومن غير رغي.
 الفريق دلوقتي: ${team}
 خطته: ${plan.filter(p => p.status !== 'done').map(p => p.text).join(' | ') || '-'}
-رجّع JSON بس: {"reply":"ردك","record":true/false}
-record=true لو كلامه فيه حاجة حصلت أو المفروض تتحفظ (تصرف من عضو، حضور، مهمة، فكرة، خطة، تذكير، وعد، تعديل بيانات، سر). record=false لو دردشة أو سؤال أو "استنى/لا".`;
+${pending ? `\nفي مسودة مستنية موافقته (لسه متسجلتش):\n${previewText(pending)}\n` : ''}
+قواعد مهمة جدًا:
+- إنت مبتنفذش أي حاجة بنفسك. ممنوع تقول "تم" أو "اتسجل" أو "اتحذف" أو "حذفت". التسجيل بيحصل بس لما طلال يوافق.
+- لو شتمك أو قالك "يا غبي": ده كلام ليك إنت مش عن حد من الفريق. اعتذر في سطر وكمّل على طلبه الأصلي. متسجلش ده كملاحظة على حد أبدًا.
+- لو رد على سؤال سألته في المسودة أو صحّحها (زي "من الفريق بالكامل" أو "مش كده، يوسف بس") يبقى act=fix.
+رجّع JSON بس: {"reply":"ردك","act":"chat|record|confirm|cancel|fix"}
+- chat: دردشة أو سؤال أو شتيمة ليك.
+- record: حاجة جديدة المفروض تتحفظ (تصرف من عضو، حضور، مهمة، فكرة، خطة، تذكير، وعد، تعديل بيانات، خروج عضو، سر).
+${pending ? '- confirm: بيوافق على المسودة. cancel: بيلغيها. fix: بيجاوب أو بيصحح المسودة.' : ''}`;
   try {
     const out = await chat(sys, text, true, history);
     const j = parseJSON(out);
-    if (j?.reply) return { reply: String(j.reply), record: Boolean(j.record) };
-    return { reply: out.replace(/^[{\s"]*reply"?\s*:\s*"?/, '').slice(0, 1500) || '…', record: false };
-  } catch (e: any) { return { reply: e.message, record: false }; }
+    const acts: Act[] = ['chat', 'record', 'confirm', 'cancel', 'fix'];
+    let act: Act = acts.includes(j?.act) ? j.act : j?.record ? 'record' : 'chat';
+    if (!pending && act !== 'record') act = act === 'fix' ? 'record' : 'chat';
+    if (j?.reply != null) return { reply: String(j.reply), act };
+    return { reply: out.replace(/^[{\s"]*reply"?\s*:\s*"?/, '').slice(0, 1500) || '…', act: 'chat' };
+  } catch (e: any) { return { reply: e.message, act: 'chat' }; }
 }
 
 export async function chatSend(text: string) {
   const log = await getKV<ChatMsg[]>('chat', []);
-  // "لا استني" أو "متسجلش": بيلغي آخر مسودة مستنية بدل ما يتفهم كرسالة جديدة
-  const open = [...log].reverse().find(m => m.preview?.id);
-  if (open && CANCEL.test(text)) {
-    await cancelDraft(open.preview!.id!);
-    open.preview = { ...open.preview!, id: null, plan: ['اتلغت، مفيش حاجة اتسجلت'], doubts: [] };
-    const now = new Date().toISOString();
-    const next = [...log, { role: 'user' as const, text, at: now }, { role: 'assistant' as const, text: 'تمام، مسجلتش حاجة. قولي إيه المطلوب وأنا أفهمه صح.', at: now }].slice(-100);
-    await setKV('chat', next);
-    return next;
-  }
+  const now = () => new Date().toISOString();
+  // المسودة المفتوحة: بس لو هي آخر حاجة اتعرضت (آخر 4 رسايل)
+  const openMsg = log.slice(-4).reverse().find(m => m.preview?.id);
+  const open = openMsg?.preview;
+  const save = async (reply: ChatMsg) => { const next = [...log, { role: 'user' as const, text, at: now() }, reply].slice(-100); await setKV('chat', next); return next; };
+  const close = (lines: string[]) => { if (openMsg?.preview) openMsg.preview = { ...openMsg.preview, id: null, plan: lines, doubts: [] }; };
+
+  if (open?.id && CANCEL.test(text)) { await cancelDraft(open.id); close(['اتلغت، مفيش حاجة اتسجلت']); return save({ role: 'assistant', text: 'تمام، مسجلتش حاجة.', at: now() }); }
+  if (open?.id && YES.test(text)) { const r = await confirmDraft(open.id); close(r.lines.map(l => '✓ ' + l)); return save({ role: 'assistant', text: 'اتسجل ✓\n' + r.lines.join('\n'), at: now() }); }
+
   const history: Msg[] = log.slice(-16).map(m => ({ role: m.role, content: [m.text, m.preview ? previewText(m.preview) : ''].filter(Boolean).join('\n') }));
-  // 1) Groq يكلمك الأول ويرد بنفسه (حتى لو هياخد وقت)
-  const t = await talk(text, history);
-  // 2) لو في كلامك حاجة تتسجل، يفهمها ويعرضها عليك تحت رده
-  let p: Preview | undefined;
-  if (t.record) {
-    const pr = await makePreview(text, 'chat', await understand(text));
-    if (pr.plan.length) p = { ...pr, answers: [] };
+  const convo = log.slice(-6).map(m => `${m.role === 'user' ? 'طلال' : 'إنت'}: ${[m.text, m.preview ? previewText(m.preview) : ''].filter(Boolean).join(' / ')}`).join('\n');
+  // 1) Groq يكلمك الأول، وهو اللي يقرر: دردشة ولا تسجيل ولا رد على المسودة
+  const t = await talk(text, history, open?.id ? open : undefined);
+  // في مسودة مفتوحة ومفيش اسم عضو تاني جديد في الرسالة = غالبًا رد على المسودة، مش حاجة جديدة
+  if (open?.id && t.act === 'record') {
+    const names = (await rows<any>(db().from('members').select('name').eq('status', 'active'))).map(m => m.name as string);
+    const planText = open.plan.join(' ') + ' ' + open.understood;
+    const other = names.some(n => text.includes(n.split(' ')[0]) && !planText.includes(n.split(' ')[0]));
+    if (!other) t.act = 'fix';
   }
-  const reply: ChatMsg = { role: 'assistant', text: t.reply, at: new Date().toISOString(), preview: p };
-  const next = [...log, { role: 'user' as const, text, at: new Date().toISOString() }, reply].slice(-100);
-  await setKV('chat', next);
-  return next;
+  if (t.act === 'cancel' && open?.id) { await cancelDraft(open.id); close(['اتلغت، مفيش حاجة اتسجلت']); return save({ role: 'assistant', text: t.reply || 'تمام، مسجلتش حاجة.', at: now() }); }
+  if (t.act === 'confirm' && open?.id) { const r = await confirmDraft(open.id); close(r.lines.map(l => '✓ ' + l)); return save({ role: 'assistant', text: 'اتسجل ✓\n' + r.lines.join('\n'), at: now() }); }
+  if (t.act === 'fix' && open?.id) {
+    const p = await reviseDraft(open.id, text, false);
+    if (p) { close(['اتعدلت ↓']); return save({ role: 'assistant', text: '', at: now(), preview: { ...p, answers: [] } }); }
+    t.act = 'record';
+  }
+  // 2) حاجة جديدة تتسجل: يفهمها بسياق المحادثة ويعرضها، ومش بيقول "تم" أبدًا
+  if (t.act === 'record') {
+    const pr = await makePreview(text, 'chat', await understand(text, undefined, convo));
+    if (pr.plan.length && open?.id) { await cancelDraft(open.id); close(['اتلغت (جت رسالة جديدة)']); }
+    if (pr.plan.length) return save({ role: 'assistant', text: '', at: now(), preview: { ...pr, answers: [] } });
+  }
+  return save({ role: 'assistant', text: t.reply, at: now() });
 }
 export async function chatSetResult(draftId: string, lines: string[]) {
   const log = await getKV<ChatMsg[]>('chat', []);
