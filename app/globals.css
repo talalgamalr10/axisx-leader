@@ -232,9 +232,9 @@ details.sk>summary{list-style:none} details.sk>summary::before{content:none} det
 .chat.compact{display:flex;flex-direction:column;height:100%;min-height:0}
 .chat.compact .msgs{flex:1;overflow-y:auto;padding-bottom:10px;margin-top:8px}
 .chat.compact .composer{position:static;padding:8px 0 0;background:none;border-top:1px solid var(--line2);backdrop-filter:none}
-.chatsheet{top:0!important;bottom:0!important;left:0!important;right:0!important;z-index:80!important}
+.chatsheet{top:0!important;bottom:0!important;left:0!important;right:0!important;z-index:80!important;max-height:none!important;overflow:hidden!important;padding:0!important}
 .set>summary::before{content:none}
-@media(max-width:720px){.chatsheet .in{height:92dvh;padding:10px}.chat.compact .composer{bottom:auto;padding:8px 0 0}
+@media(max-width:720px){.chatsheet .in{height:calc(100dvh - 40px);padding:10px 10px calc(10px + env(safe-area-inset-bottom))}.chat.compact .composer{bottom:auto;padding:8px 0 0}
   .sgrid{grid-template-columns:1fr 1fr}.privacy-badge{display:none!important}}
 .gear{font-size:20px;opacity:.6;padding:6px 10px;border-radius:10px;margin-inline-start:auto}
 .gear:hover,.gear.on{opacity:1;background:var(--card2)}
