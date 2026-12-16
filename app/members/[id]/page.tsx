@@ -11,6 +11,8 @@ import CoachArea from '@/components/Coach';
 import { Avatar, Spark, Radar, Ego } from '@/components/Viz';
 import { LaneRow } from '@/components/Lanes';
 import { pipeline } from '@/lib/pipeline';
+import FlowMap from '@/components/FlowMap';
+import { memberMap } from '@/lib/maps';
 import {
   updateMember, setCustomField, markFollowed, addEntry, deleteEntry, addMemberSkill, updateMemberSkill,
   removeMemberSkill, makePlan, addPromise, closePromise, memberNotesToVault,
@@ -37,7 +39,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
     radar(),
     memberStory(id),
   ]);
-  const P = await pipeline();
+  const [P, doneTasks] = await Promise.all([pipeline(), rows<any>(db().from('tasks').select('*').eq('owner_id', id).eq('status', 'done').order('done_at', { ascending: false }).limit(5))]);
   const lane = P.lanes.find(l => l.m.id === id);
   const st = states.find(s => s.id === id);
   const status = st?.status ?? 'new';
@@ -75,6 +77,10 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
       </section>
 
       {/* القصة */}
+      <section className="card">
+        <div className="row between"><h2>رحلته</h2><span className="muted s2">اسحب وكبّر · اضغط على أي حد يفتحه</span></div>
+        <FlowMap {...memberMap(m, lane, story, doneTasks)} height={560} />
+      </section>
       <section className="card">
         <div className="row between"><h2>قصته</h2><span className="muted">آخر 12 أسبوع</span></div>
         <Spark series={story.series} marks={story.shift >= 0 ? [story.series.length - 8 + story.shift] : []} />

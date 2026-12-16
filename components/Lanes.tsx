@@ -44,20 +44,27 @@ export function LaneRow({ L, projects, solo }: { L: Lane; projects: { id: string
             </div>
           </div>
         ) : (
-          <details className="add"><summary className="bad s2">فاضي · + تاسك</summary>
-            <form action={addMemberTask} className="row" style={{ gap: 4, marginTop: 6 }}>
+          <div className="stack" style={{ gap: 6 }}>
+            <form action={addMemberTask} className="row" style={{ gap: 4 }}>
               <input type="hidden" name="owner_id" value={m.id} />
-              <input name="title" placeholder="التاسك" required style={{ flex: 1, minWidth: 100 }} />
+              <input name="title" placeholder="اكتب التاسك" required style={{ flex: 1, minWidth: 100 }} />
               <input type="date" name="due" style={{ width: 'auto' }} />
               <button className="sm primary">ضيف</button>
             </form>
-          </details>
+            {suggest?.task && (
+              <form action={assignTask} className="row between tk sug" style={{ gap: 6 }}>
+                <span className="s2"><span className="pill">مقترح</span> {suggest.title}</span>
+                <input type="hidden" name="id" value={suggest.task.id} /><input type="hidden" name="owner_id" value={m.id} /><input type="hidden" name="status" value="doing" />
+                <button className="sm primary">ثبّت</button>
+              </form>
+            )}
+          </div>
         )}
       </div>
       <div className="lane-arrow">←</div>
       <div className="lane-next">
         <span className="lbl">الجاي</span>
-        {next ? (
+        {!current ? <DraftNext memberId={m.id} projects={projects} /> : next ? (
           <div className="tk ready"><b>{next.title}</b><div className="muted s2">{pn(next.project_id) ?? ''}{next.due ? ` · ${fmt(next.due)}` : ''}{L.queue.length > 1 && ` · +${L.queue.length - 1}`}</div></div>
         ) : (
           <div className="stack" style={{ gap: 6 }}>

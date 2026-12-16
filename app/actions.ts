@@ -364,6 +364,19 @@ export async function memberNotesToVault(f: FormData) {
   await q(db().from('members').update({ private_notes: '' }).eq('id', id)); all();
 }
 
+// الاجتماع: جلسة واحدة شغالة في kv 'meeting_live'
+type Live = { day: string; started: number | null; ended?: number | null; decisions: { id: string; text: string; who?: string }[]; notes: string };
+const getLive = async () => getKV<Live>('meeting_live', { day: todayISO(), started: null, decisions: [], notes: '' });
+export async function meetingStart() { await setKV('meeting_live', { day: todayISO(), started: Date.now(), ended: null, decisions: [], notes: '' }); revalidatePath('/meeting'); redirect('/meeting?s=live'); }
+export async function meetingEnd() { const L = await getLive(); L.ended = Date.now(); await setKV('meeting_live', L); revalidatePath('/meeting'); redirect('/meeting?s=after'); }
+export async function addDecision(f: FormData) { const t = s(f, 'text'); if (!t) return; const L = await getLive(); L.decisions.push({ id: Date.now().toString(36), text: t, who: s(f, 'who') || undefined }); await setKV('meeting_live', L); revalidatePath('/meeting'); }
+export async function delDecision(f: FormData) { const L = await getLive(); L.decisions = L.decisions.filter(d => d.id !== s(f, 'id')); await setKV('meeting_live', L); revalidatePath('/meeting'); }
+export async function meetingNotes(f: FormData) { const L = await getLive(); L.notes = s(f, 'notes'); await setKV('meeting_live', L); revalidatePath('/meeting'); }
+export async function sendSummary(f: FormData) {
+  const { send } = await import('@/lib/telegram');
+  await send(s(f, 'text')); revalidatePath('/meeting');
+}
+
 // مخي
 type Plan = { id: string; text: string; horizon: string; status: 'open' | 'doing' | 'done'; created: string; touched: string };
 const getPlan = () => getKV<Plan[]>('plan', []);

@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { configured, db, rows } from '@/lib/db';
 import { todayISO, fmt } from '@/lib/dates';
 import Setup from '@/components/Setup';
+import FlowMap from '@/components/FlowMap';
+import { projectMap } from '@/lib/maps';
 import { addProject, updateProject, addTask, setTaskStatus, updateTask, deleteTask, suggestOwner } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -45,6 +47,9 @@ export default async function Projects({ searchParams }: { searchParams: Promise
               </div>
               {ts.length > 0 && <div className="bar"><i style={{ width: `${(100 * done) / ts.length}%` }} /></div>}
               {p.description && <div className="muted">{p.description}</div>}
+              {!p.loose && ts.length > 0 && (
+                <details className="pmap"><summary>الخريطة</summary><FlowMap {...projectMap(p, ts, name, today)} height={460} /></details>
+              )}
               <div className="list">
                 {ts.map(t => (
                   <div key={t.id} className="row between" style={{ opacity: t.status === 'done' ? 0.5 : 1 }}>

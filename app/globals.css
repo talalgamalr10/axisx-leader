@@ -285,3 +285,36 @@ details.sk>summary{list-style:none} details.sk>summary::before{content:none} det
   .seg button{flex:1;padding:10px 2px;font-size:12px}
   .seg form{display:flex;flex:1}.seg form button{width:100%}
 }
+
+/* الخرايط */
+.flowmap{border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at center,#0b1428 0%,#03060c 70%)}
+.flowmap .react-flow__controls button{background:#0b1220;border-color:#1e293b;color:#cbd5e1}
+.fh{opacity:0;width:6px;height:6px;border:0}
+.fm{direction:rtl;font-family:var(--font-ar);min-width:130px;max-width:190px;padding:9px 12px;border-radius:12px;background:#0b1220;border:1px solid #1e293b;color:#e2e8f0;box-shadow:0 6px 24px #0008;text-align:center;transition:transform .15s}
+.fm.link{cursor:pointer}.fm.link:hover{transform:translateY(-2px);border-color:#3b82f6}
+.fm-l{font-size:13px;font-weight:600;line-height:1.35}
+.fm-s{font-size:11px;opacity:.6;margin-top:3px}
+.fm-center{min-width:170px;padding:14px;border:1.5px solid #3b82f6;background:linear-gradient(160deg,#0f1d3a,#070d1a);box-shadow:0 0 40px #3b82f644}
+.fm-center .fm-l{font-size:16px}
+.fm-av{width:48px;height:48px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;font-weight:700;background:#1e3a8a;color:#fff;font-size:18px}
+.fm-done{opacity:.75}
+.fm-now{border:1.5px solid #3b82f6;background:#0f1d3a}
+.fm-next{border:1.5px dashed #22c55e}
+.fm-goal{border:1.5px solid #eab308;background:#1a1505}
+.fm-milestone{border-color:#a78bfa;background:#150f2a}
+.fm-skill{min-width:110px}.fm-skill.t-focus{border-color:#3b82f6}
+.fm-person{min-width:100px;border-radius:999px;padding:7px 12px}
+.fm-project{min-width:200px;border:1.5px solid #3b82f6;background:linear-gradient(160deg,#0f1d3a,#070d1a)}
+.fm-task.t-done{opacity:.55}.fm-task.t-doing{border-color:#3b82f6}.fm-task.t-late{border-color:#ef4444}
+.t-need{border-color:#ef4444}.t-ready{border-color:#22c55e}
+.fm-bar{height:4px;border-radius:2px;background:#1e293b;margin-top:6px;overflow:hidden}.fm-bar i{display:block;height:100%;background:#3b82f6}
+.livebar{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-bottom:12px;position:sticky;top:62px;z-index:20}
+.clock{font-family:var(--font-brand);font-size:28px;letter-spacing:2px;color:#93c5fd}
+.clock.over{color:#f87171}
+.summary{white-space:pre-wrap;font-family:inherit;background:var(--card2);padding:12px;border-radius:12px;margin:0;font-size:14px;line-height:1.7}
+.agenda{margin-bottom:12px}
+.steps a{min-width:70px;text-align:center}
+@media(max-width:720px){.livebar{top:0}}
+
+.flowmap .react-flow{--xy-background-color:transparent;--xy-background-color-default:transparent;background:transparent}
+@media(max-width:720px){.lane input[type=date]{display:none}.lane form.row{flex-wrap:nowrap}.lane .lbl{margin-bottom:2px}}
