@@ -71,6 +71,7 @@ export async function POST(req: NextRequest) {
       const p = await reviseDraft(fixing, text);
       if (p) { await sendPreview(p); return NextResponse.json({ ok: true }); }
     }
+    await tg('sendChatAction', { chat_id: process.env.TELEGRAM_OWNER_ID, action: 'typing' }).catch(() => {});
     const log = await chatSend(text);
     const last = log[log.length - 1];
     if (last.preview && (last.preview.plan.length || last.preview.understood)) {

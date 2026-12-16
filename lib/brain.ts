@@ -41,7 +41,7 @@ export async function brain() {
     if (v.key === 'more') {
       const donor = depts.find(x => x.id !== d.id && x.size > 3 && !x.verdicts.some(y => y.key === 'more'));
       const ready = donor?.members.find(m => m.status === 'ready');
-      sp.push({ kind: 'dept_more', text: ready ? `${d.name} محتاج ناس: ${ready.name} من ${donor!.name} جاهز، يستلف؟` : `${d.name} محتاج أعضاء. التجنيد الجاي يبدأ بيه`, why: v.why, href: ready ? `/members/${ready.id}` : '/members?v=cand', score: 70 });
+      sp.push({ kind: 'dept_more', text: ready ? `${d.name} محتاج ناس: ${ready.name} من ${donor!.name} جاهز، يستلف؟` : `${d.name} محتاج أعضاء. التجنيد الجاي يبدأ بيه`, why: v.why, href: ready ? `/members/${ready.id}` : '/brain#recruit', score: 70 });
     }
     if (v.key === 'leader' && d.leader) sp.push({ kind: 'dept_leader', text: `${d.leader.name} محتاج دعم في قيادة ${d.name}`, why: v.why, href: `/members/${d.leader.id}`, score: 65 });
   }

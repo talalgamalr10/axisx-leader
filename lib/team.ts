@@ -47,7 +47,7 @@ export async function teamAnalysis() {
     const onTime = ts.length ? ts.filter(t => t.done_on_time).length / ts.length : null;
     const commit = c('early', 'on_time', 'promise_kept'), broke = c('late_silent', 'promise_broken');
     const reliability = commit + broke ? commit / (commit + broke) : onTime;
-    const attend = c('attendance_present', 'meeting_present'), miss = c('attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late');
+    const attend = c('attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote'), miss = c('attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late');
     const dims = {
       'بيرفع غيره': Math.min(1, c('helped', 'taught') / 4),
       'مبادرة': Math.min(1, c('initiative') / 3),

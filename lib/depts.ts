@@ -27,7 +27,7 @@ export async function deptHealth(pre?: Awaited<ReturnType<typeof radar>>) {
     const weeks = Array.from({ length: 6 }, (_, i) => es.filter(e => Math.floor(daysBetween(e.occurred_on, today) / 7) === 5 - i).reduce((s, e) => s + val(e), 0));
     const badWeeks = weeks.filter(w => w < 0).length;
     const momentum = weeks.slice(3).reduce((a, b) => a + b, 0) - weeks.slice(0, 3).reduce((a, b) => a + b, 0);
-    const att = es.filter(e => ['attendance_present', 'meeting_present'].includes(e.kind)).length;
+    const att = es.filter(e => ['attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote'].includes(e.kind)).length;
     const miss = es.filter(e => ['attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late'].includes(e.kind)).length;
     const load = ms.length ? ts.length / ms.length : 0;
     const overdue = ts.filter(t => t.due && t.due < today).length;

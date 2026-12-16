@@ -17,7 +17,7 @@ function dims(es: any[], tasks: any[]) {
   const c = (...k: string[]) => es.filter(e => k.includes(e.kind)).length;
   const kept = c('early', 'on_time', 'promise_kept') + tasks.filter(t => t.done_on_time).length;
   const broke = c('late_silent', 'promise_broken') + tasks.filter(t => t.done_on_time === false).length;
-  const att = c('attendance_present', 'meeting_present'), miss = c('attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late');
+  const att = c('attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote'), miss = c('attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late');
   return {
     commit: kept + broke ? kept / (kept + broke) : 0.5,
     initiative: Math.min(1, c('initiative') / 3),

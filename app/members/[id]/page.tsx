@@ -9,6 +9,8 @@ import Setup from '@/components/Setup';
 import PrepButton from '@/components/PrepButton';
 import CoachArea from '@/components/Coach';
 import { Avatar, Spark, Radar, Ego } from '@/components/Viz';
+import { LaneRow } from '@/components/Lanes';
+import { pipeline } from '@/lib/pipeline';
 import {
   updateMember, setCustomField, markFollowed, addEntry, deleteEntry, addMemberSkill, updateMemberSkill,
   removeMemberSkill, makePlan, addPromise, closePromise, memberNotesToVault,
@@ -16,7 +18,7 @@ import {
 
 export const dynamic = 'force-dynamic';
 const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
-const STATUS: Record<string, string> = { need: 'محتاج انتباه', ready: 'جاهز لتحدي', ok: 'ماشي', new: 'جديد' };
+const STATUS: Record<string, string> = { need: 'محتاج انتباه', ready: 'جاهز لتحدي', ok: 'ماشي', new: 'مفيش بيانات' };
 const TONE: Record<string, string> = { up: 'up', down: 'down', flat: 'flat', quiet: 'quiet' };
 
 export default async function MemberPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ k?: string }> }) {
@@ -35,6 +37,8 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
     radar(),
     memberStory(id),
   ]);
+  const P = await pipeline();
+  const lane = P.lanes.find(l => l.m.id === id);
   const st = states.find(s => s.id === id);
   const status = st?.status ?? 'new';
   const name = (x: string) => members.find(y => y.id === x)?.name ?? '';
@@ -57,6 +61,9 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
         </div>
         <form action={markFollowed}><input type="hidden" name="id" value={id} /><button className={st?.followDays === 0 ? 'on' : 'primary'}>{st?.followDays === 0 ? 'اتابع ✓' : 'اتابعت'}</button></form>
       </section>
+
+      {/* التاسك دلوقتي والجاي */}
+      {lane && <section className="card ovf"><h2>التاسك</h2><LaneRow L={lane} projects={P.projects} solo /></section>}
 
       {/* الخطوة الجاية */}
       <section className={`card next ${story.next.kind}`}>

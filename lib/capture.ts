@@ -276,6 +276,30 @@ export function previewText(p: Preview) {
 // الشات جوه الموقع: نفس الفهم والموافقة، ومعاه ذاكرة المحادثة
 export type ChatMsg = { role: 'user' | 'assistant'; text: string; at: string; preview?: Preview };
 const CANCEL = /^\s*(لا+|لأ|استني+|استنى|الغي|إلغي|الغى|متسجل|ماتسجل|متحطش|ماتحطش|وقف)(\s|$|[،,!.])/;
+// المحادثة: Groq شريك تفكير بيرد طبيعي، وبيقول لو في حاجة تستاهل تتسجل
+async function talk(text: string, history: Msg[]): Promise<{ reply: string; record: boolean }> {
+  const S = await getKV<any>('settings', {});
+  const model = S.model || process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+  const [ms, ts, plan] = await Promise.all([
+    rows<any>(db().from('members').select('id,name,role,departments(name)').eq('status', 'active')),
+    rows<any>(db().from('tasks').select('title,owner_id,status,due').neq('status', 'done')),
+    getKV<any[]>('plan', []),
+  ]);
+  const team = ms.map(m => `${m.name} (${m.departments?.name ?? ''}): ${ts.filter(t => t.owner_id === m.id).map(t => t.title + (t.status === 'doing' ? ' [شغال]' : '')).join('، ') || 'من غير تاسك'}`).join(' | ');
+  const sys = `إنت شريك طلال وصاحبه في القيادة. طلال قائد فريق روبوتكس AXIS-X. إنت شغال على موديل ${model} من Groq.
+اتكلم معاه طبيعي جدًا بالعامية المصرية، زي صاحب فاهم. رد على اللي قاله هو بالظبط، اسأله لو محتاج، فكّر معاه، اقترح. مختصر ومن غير رغي ومن غير قوايم طويلة.
+الفريق دلوقتي: ${team}
+خطته: ${plan.filter(p => p.status !== 'done').map(p => p.text).join(' | ') || '-'}
+رجّع JSON بس: {"reply":"ردك","record":true/false}
+record=true لو كلامه فيه حاجة حصلت أو المفروض تتحفظ (تصرف من عضو، حضور، مهمة، فكرة، خطة، تذكير، وعد، تعديل بيانات، سر). record=false لو دردشة أو سؤال أو "استنى/لا".`;
+  try {
+    const out = await chat(sys, text, true, history);
+    const j = parseJSON(out);
+    if (j?.reply) return { reply: String(j.reply), record: Boolean(j.record) };
+    return { reply: out.replace(/^[{\s"]*reply"?\s*:\s*"?/, '').slice(0, 1500) || '…', record: false };
+  } catch (e: any) { return { reply: e.message, record: false }; }
+}
+
 export async function chatSend(text: string) {
   const log = await getKV<ChatMsg[]>('chat', []);
   // "لا استني" أو "متسجلش": بيلغي آخر مسودة مستنية بدل ما يتفهم كرسالة جديدة
@@ -288,9 +312,16 @@ export async function chatSend(text: string) {
     await setKV('chat', next);
     return next;
   }
-  const history: Msg[] = log.slice(-12).map(m => ({ role: m.role, content: m.preview ? previewText(m.preview) || m.text : m.text }));
-  const p = await makePreview(text, 'chat', await understand(text), undefined, history);
-  const reply: ChatMsg = { role: 'assistant', text: p.answers.join('\n\n'), at: new Date().toISOString(), preview: p.plan.length || p.understood ? p : undefined };
+  const history: Msg[] = log.slice(-16).map(m => ({ role: m.role, content: [m.text, m.preview ? previewText(m.preview) : ''].filter(Boolean).join('\n') }));
+  // 1) Groq يكلمك الأول ويرد بنفسه (حتى لو هياخد وقت)
+  const t = await talk(text, history);
+  // 2) لو في كلامك حاجة تتسجل، يفهمها ويعرضها عليك تحت رده
+  let p: Preview | undefined;
+  if (t.record) {
+    const pr = await makePreview(text, 'chat', await understand(text));
+    if (pr.plan.length) p = { ...pr, answers: [] };
+  }
+  const reply: ChatMsg = { role: 'assistant', text: t.reply, at: new Date().toISOString(), preview: p };
   const next = [...log, { role: 'user' as const, text, at: new Date().toISOString() }, reply].slice(-100);
   await setKV('chat', next);
   return next;

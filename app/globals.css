@@ -238,3 +238,50 @@ details.sk>summary{list-style:none} details.sk>summary::before{content:none} det
   .sgrid{grid-template-columns:1fr 1fr}.privacy-badge{display:none!important}}
 .gear{font-size:20px;opacity:.6;padding:6px 10px;border-radius:10px;margin-inline-start:auto}
 .gear:hover,.gear.on{opacity:1;background:var(--card2)}
+
+/* خط التاسكات */
+.lanes{display:flex;flex-direction:column;gap:8px}
+.lane{display:grid;grid-template-columns:170px 70px 1fr 24px 1fr;gap:10px;align-items:start;padding:10px;border:1px solid var(--line2);border-radius:14px;background:var(--card)}
+.lane.ok{border-color:#14532d88}
+.lane.late{border-color:#7f1d1d}
+.lane-who{display:flex;gap:8px;align-items:center;min-width:0}
+.lane .lbl{font-size:11px;opacity:.5;display:block;margin-bottom:3px}
+.lane-arrow{align-self:center;opacity:.35;font-size:18px;text-align:center}
+.lane-act{display:flex;gap:4px;align-items:center;align-self:center}
+.tk{padding:8px 10px;border-radius:10px;background:var(--card2)}
+.tk.ready{box-shadow:inset 3px 0 0 #22c55e}
+.tk.sug{box-shadow:inset 3px 0 0 var(--blue2,#5b9bff)}
+.draft{padding:8px;border-radius:10px;background:var(--card2)}
+.add>summary::before{content:none}
+.rbar{display:flex;align-items:center;gap:10px}
+@media(max-width:720px){
+  .lane{grid-template-columns:1fr auto;gap:6px}
+  .lane-now,.lane-next{grid-column:1/-1}
+  .lane-arrow{display:none}
+}
+
+.lane:has(> .lane-now:first-child){grid-template-columns:1fr 24px 1fr}
+@media(max-width:720px){.lane:has(> .lane-now:first-child){grid-template-columns:1fr}}
+
+/* الحضور */
+.attsum{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.as{background:var(--card);border:1px solid var(--line2);border-radius:12px;padding:8px;text-align:center;display:flex;flex-direction:column}
+.as b{font-size:20px}.as span{font-size:11px;opacity:.65}
+.as.p b{color:#22c55e}.as.r b{color:#a78bfa}.as.l b{color:#f59e0b}.as.a b{color:#ef4444}.as.e b{color:#94a3b8}
+.att{display:flex;flex-direction:column;gap:6px}
+.arow{display:grid;grid-template-columns:minmax(140px,1fr) 40px auto 150px;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line2);border-radius:12px;background:var(--card)}
+.seg{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.seg form{display:contents}
+.seg button{border:0;border-radius:0;background:transparent;padding:8px 10px;font-size:13px;color:var(--mute);border-inline-start:1px solid var(--line2)}
+.seg form:first-child button{border-inline-start:0}
+.seg button.on.p{background:#16a34a;color:#fff}.seg button.on.r{background:#7c3aed;color:#fff}.seg button.on.l{background:#d97706;color:#fff}.seg button.on.a{background:#dc2626;color:#fff}.seg button.on.e{background:#475569;color:#fff}
+.dots{display:flex;gap:3px}
+.dots i{width:8px;height:8px;border-radius:2px;background:#222}
+.dots i.p{background:#22c55e}.dots i.r{background:#a78bfa}.dots i.l{background:#f59e0b}.dots i.a{background:#ef4444}.dots i.e{background:#64748b}
+@media(max-width:720px){
+  .attsum{grid-template-columns:repeat(3,1fr)}
+  .arow{grid-template-columns:1fr auto}
+  .seg,.dots{grid-column:1/-1}
+  .seg button{flex:1;padding:10px 2px;font-size:12px}
+  .seg form{display:flex;flex:1}.seg form button{width:100%}
+}

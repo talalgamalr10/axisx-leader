@@ -133,9 +133,20 @@ export async function bulkAttendance(f: FormData) {
   const day = s(f, 'occurred_on') || todayISO(), type = s(f, 'type') || 'attendance';
   const inserts: any[] = [];
   for (const [k, v] of f.entries()) if (k.startsWith('m_') && v) inserts.push({ member_id: k.slice(2), kind: `${type}_${v}`, value: KINDS[`${type}_${v}`]?.value ?? 0, occurred_on: day });
-  if (inserts.length) await q(db().from('entries').insert(inserts));
+  // يوم واحد = تسجيل واحد لكل عضو: امسح القديم لنفس اليوم والنوع
+  if (inserts.length) {
+    await q(db().from('entries').delete().eq('occurred_on', day).like('kind', `${type}_%`).in('member_id', inserts.map(i => i.member_id)));
+    await q(db().from('entries').insert(inserts));
+  }
   all();
 }
+export async function setAttendance(f: FormData) {
+  const day = s(f, 'day') || todayISO(), type = s(f, 'type') || 'attendance', id = s(f, 'member_id'), v = s(f, 'v');
+  await q(db().from('entries').delete().eq('occurred_on', day).eq('member_id', id).like('kind', `${type}_%`));
+  if (v) await q(db().from('entries').insert({ member_id: id, kind: `${type}_${v}`, value: KINDS[`${type}_${v}`]?.value ?? 0, occurred_on: day }));
+  all();
+}
+export async function toggleRemote(f: FormData) { await patchCustom(s(f, 'id'), { remote: s(f, 'on') === '1' }); all(); }
 
 // المهارات (تتبع الإتقان)
 export async function addMemberSkill(f: FormData) {
@@ -241,6 +252,57 @@ export async function updateTask(f: FormData) {
   for (const k of ['owner_id', 'due', 'skill_id', 'project_id']) if (f.has(k)) patch[k] = n(s(f, k));
   if (f.has('title')) patch.title = s(f, 'title');
   await q(db().from('tasks').update(patch).eq('id', s(f, 'id'))); all();
+}
+// خط التاسكات
+export async function taskDone(f: FormData) {
+  await setTaskStatus(f);
+  const owner = s(f, 'owner_id');
+  if (owner) {
+    const open = await rows<any>(db().from('tasks').select('id,status,due,created_at').eq('owner_id', owner).neq('status', 'done'));
+    if (open.length && !open.some(t => t.status === 'doing')) {
+      open.sort((a, b) => (a.due ?? '9999').localeCompare(b.due ?? '9999') || a.created_at.localeCompare(b.created_at));
+      await q(db().from('tasks').update({ status: 'doing' }).eq('id', open[0].id));
+    }
+  }
+  all();
+}
+export async function assignTask(f: FormData) {
+  const patch: any = { owner_id: n(s(f, 'owner_id')) };
+  if (s(f, 'status')) patch.status = s(f, 'status');
+  await q(db().from('tasks').update(patch).eq('id', s(f, 'id'))); all();
+}
+export async function addMemberTask(f: FormData) {
+  const title = s(f, 'title'); const owner = s(f, 'owner_id'); if (!title || !owner) return;
+  const hasDoing = await rows(db().from('tasks').select('id').eq('owner_id', owner).neq('status', 'done'));
+  await q(db().from('tasks').insert({ title, owner_id: owner, project_id: n(s(f, 'project_id')), skill_id: n(s(f, 'skill_id')), due: n(s(f, 'due')), difficulty: Number(s(f, 'difficulty') || 2), status: hasDoing.length ? 'todo' : 'doing' }));
+  all();
+}
+// جهّزلي الجاي: Groq بيقترح تاسك من الخطة ومهارات العضو وشغله اللي فات
+export async function draftNext(_: any, f: FormData): Promise<{ title?: string; why?: string; project_id?: string; error?: string }> {
+  if (!aiReady()) return { error: 'Groq مش متوصل' };
+  const id = s(f, 'member_id');
+  const [m, done, open, sk, projects, plan] = await Promise.all([
+    one<any>(db().from('members').select('name,role,goal,current_work,departments(name)').eq('id', id).single()),
+    rows<any>(db().from('tasks').select('title,done_on_time').eq('owner_id', id).eq('status', 'done').order('done_at', { ascending: false }).limit(5)),
+    rows<any>(db().from('tasks').select('title').eq('owner_id', id).neq('status', 'done')),
+    rows<any>(db().from('member_skills').select('mastery,focus,skills(name)').eq('member_id', id)),
+    rows<any>(db().from('projects').select('id,name,description').neq('status', 'done')),
+    getKV<any[]>('plan', []),
+  ]);
+  const ctx = [
+    `العضو: ${m.name} (${m.departments?.name ?? ''}، ${m.role}). هدفه: ${m.goal || '-'}. شغله: ${m.current_work || '-'}`,
+    'معاه دلوقتي: ' + (open.map((t: any) => t.title).join(' | ') || 'ولا حاجة'),
+    'خلّص: ' + (done.map((t: any) => `${t.title}${t.done_on_time === false ? ' (اتأخر)' : ''}`).join(' | ') || '-'),
+    'مهاراته: ' + sk.map((x: any) => `${x.skills?.name} ${Math.round(x.mastery * 100)}%${x.focus ? ' (بيطورها)' : ''}`).join('، '),
+    'خطة طلال: ' + plan.filter((p: any) => p.status !== 'done').map((p: any) => `[${p.horizon}] ${p.text}`).join(' | '),
+    'المشاريع: ' + projects.map((p: any) => `${p.id}=${p.name}`).join(' | '),
+    s(f, 'hint') ? `طلال عايز: ${s(f, 'hint')}` : '',
+  ].join('\n');
+  try {
+    const out = await chat('إنت بتساعد قائد فريق روبوتكس يجهّز التاسك الجاية لعضو. التاسك لازم تكون: خطوة واحدة واضحة تخلص في أسبوع، مبنية على خطته وعلى اللي العضو خلّصه، وصعوبتها أعلى شوية من مستواه. رجّع JSON: {"title":"التاسك في سطر بالعامية","why":"ليه هي دي (من البيانات)","project_id":"id من المشاريع أو null"}', ctx, true);
+    const j = parseJSON(out);
+    return j?.title ? { title: String(j.title), why: String(j.why ?? ''), project_id: projects.some((p: any) => p.id === j.project_id) ? j.project_id : undefined } : { error: 'مطلعش حاجة' };
+  } catch (e: any) { return { error: e.message }; }
 }
 export async function deleteTask(f: FormData) { await q(db().from('tasks').delete().eq('id', s(f, 'id'))); all(); }
 

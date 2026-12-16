@@ -7,6 +7,7 @@ import Setup from '@/components/Setup';
 import Feedback from '@/components/Feedback';
 import ToVault from '@/components/ToVault';
 import Think from '@/components/Think';
+import Candidates from '@/components/Candidates';
 import { addThought, addPlan, setPlan, delPlan, noteTo, deleteNote, saveSpark, setIdea, doneReminder } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -119,6 +120,10 @@ export default async function Brain() {
           </section>
         )}
       </div>
+      <details className="card set" id="recruit" style={{ marginTop: 14 }}>
+        <summary><h2>التجنيد</h2></summary>
+        <Candidates />
+      </details>
       <div style={{ marginTop: 16 }}><Link href="/vault"><button className="ghost">🔒 الخزنة</button></Link></div>
     </main>
   );
