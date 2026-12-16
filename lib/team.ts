@@ -1,11 +1,12 @@
 // تحليل الفريق: النقص في المهارات، شبكة المساعدة، ومين يصلح يبقى ليدر
 import { db, rows } from './db';
+import { startDate, clampSince } from './breaks';
 import { todayISO, addDays, daysBetween } from './dates';
 
 const STRONG = 0.6;
 
 export async function teamAnalysis() {
-  const since = addDays(todayISO(), -90);
+  const since = clampSince(addDays(todayISO(), -90), await startDate());
   const [members, skills, ms, entries, tasks] = await Promise.all([
     rows(db().from('members').select('id,name,role,leader_id,department_id,departments(name)').eq('status', 'active').order('name')),
     rows(db().from('skills').select('id,name').order('name')),
@@ -47,7 +48,7 @@ export async function teamAnalysis() {
     const onTime = ts.length ? ts.filter(t => t.done_on_time).length / ts.length : null;
     const commit = c('early', 'on_time', 'promise_kept'), broke = c('late_silent', 'promise_broken');
     const reliability = commit + broke ? commit / (commit + broke) : onTime;
-    const attend = c('attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote'), miss = c('attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late');
+    const attend = c('attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote', 'attendance_vacation', 'meeting_vacation'), miss = c('attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late');
     const dims = {
       'بيرفع غيره': Math.min(1, c('helped', 'taught') / 4),
       'مبادرة': Math.min(1, c('initiative') / 3),

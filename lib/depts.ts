@@ -1,6 +1,7 @@
 // صحة كل قسم: محتاج أعضاء؟ فيه تقصير متكرر؟ الليدر محتاج دعم؟
 import { db, rows } from './db';
 import { radar, MemberState, settings } from './engines';
+import { getBreaks, inBreak, startDate, clampSince } from './breaks';
 import { todayISO, addDays, daysBetween } from './dates';
 import { KINDS } from './kinds';
 
@@ -12,22 +13,23 @@ const val = (e: any) => (e.kind === 'energy' ? 0 : e.value ?? KINDS[e.kind]?.val
 export async function deptHealth(pre?: Awaited<ReturnType<typeof radar>>) {
   const today = todayISO();
   const S = await settings();
+  const breaks = await getBreaks();
   const [r, depts, entries, tasks] = await Promise.all([
     pre ?? radar(),
     rows(db().from('departments').select('id,name').order('sort')),
-    rows(db().from('entries').select('member_id,kind,value,occurred_on').gte('occurred_on', addDays(today, -42))),
+    rows(db().from('entries').select('member_id,kind,value,occurred_on').gte('occurred_on', clampSince(addDays(today, -42), S.startDate))),
     rows(db().from('tasks').select('owner_id,status,due').neq('status', 'done')),
   ]);
   return depts.map((d): DeptHealth => {
     const ms = r.states.filter(s => s.dept === d.name);
     const ids = new Set(ms.map(m => m.id));
-    const es = entries.filter(e => ids.has(e.member_id));
+    const es = entries.filter(e => ids.has(e.member_id) && !(inBreak(e.occurred_on, breaks) && /^(attendance|meeting)_(absent|late)/.test(e.kind)));
     const ts = tasks.filter(t => ids.has(t.owner_id));
     // 6 أسابيع: صافي كل أسبوع
     const weeks = Array.from({ length: 6 }, (_, i) => es.filter(e => Math.floor(daysBetween(e.occurred_on, today) / 7) === 5 - i).reduce((s, e) => s + val(e), 0));
     const badWeeks = weeks.filter(w => w < 0).length;
     const momentum = weeks.slice(3).reduce((a, b) => a + b, 0) - weeks.slice(0, 3).reduce((a, b) => a + b, 0);
-    const att = es.filter(e => ['attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote'].includes(e.kind)).length;
+    const att = es.filter(e => ['attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote', 'attendance_vacation', 'meeting_vacation'].includes(e.kind)).length;
     const miss = es.filter(e => ['attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late'].includes(e.kind)).length;
     const load = ms.length ? ts.length / ms.length : 0;
     const overdue = ts.filter(t => t.due && t.due < today).length;

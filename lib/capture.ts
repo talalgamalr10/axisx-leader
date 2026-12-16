@@ -3,6 +3,7 @@ import { db, rows, one, audit, setKV, getKV } from './db';
 import { chat, parseJSON, aiReady, Msg } from './groq';
 import { KINDS, kindLabel, coach, loadKinds } from './kinds';
 import { todayISO } from './dates';
+import { getBreaks, activeBreak } from './breaks';
 import { radar, summaryLine } from './engines';
 import { guideForPrompt, addLesson } from './guide';
 
@@ -84,9 +85,15 @@ export async function apply(items: Parsed[], ctx: any, source: string): Promise<
       case 'signal':
       case 'attendance': {
         if (!m) { out.lines.push(`مش عارف مين المقصود في: "${text}"`); break; }
-        const kind = it.kind && KINDS[it.kind] ? it.kind : 'note';
-        await db().from('entries').insert({ member_id: m.id, related_member_id: rel?.id ?? null, project_id: p?.id ?? null, kind, value: KINDS[kind].value, text, occurred_on: it.due || today });
-        out.lines.push(`${m.name}: ${kindLabel(kind)}${rel ? ` (${rel.name})` : ''}`);
+        let kind = it.kind && KINDS[it.kind] ? it.kind : 'note';
+        const day = it.due || today;
+        const brk = activeBreak(await getBreaks(), day);
+        // وقت الإجازة: حضور/من البيت = اشتغل في الإجازة، والغياب والتأخير مش بيتسجلوا
+        if (brk && /^(attendance|meeting)_(absent|late|excused)$/.test(kind)) { out.lines.push(`${m.name}: ${kindLabel(kind)} ما اتسجلش، الفريق في إجازة ${brk.label}`); break; }
+        if (brk && /^(attendance|meeting)_(present|remote)$/.test(kind)) kind = kind.replace(/_(present|remote)$/, '_vacation');
+        const tag = brk ? `${text ? text + ' ' : ''}· اشتغل في إجازة ${brk.label}` : text;
+        await db().from('entries').insert({ member_id: m.id, related_member_id: rel?.id ?? null, project_id: p?.id ?? null, kind, value: KINDS[kind].value, text: tag, occurred_on: day });
+        out.lines.push(`${m.name}: ${kindLabel(kind)}${rel ? ` (${rel.name})` : ''}${brk ? ' (في الإجازة)' : ''}`);
         break;
       }
       case 'note':

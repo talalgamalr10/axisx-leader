@@ -3,6 +3,7 @@ import { configured, db, rows } from '@/lib/db';
 import { pipeline } from '@/lib/pipeline';
 import { radar } from '@/lib/engines';
 import { todayISO, fmt } from '@/lib/dates';
+import { getBreaks, activeBreak } from '@/lib/breaks';
 import Setup from '@/components/Setup';
 import Feedback from '@/components/Feedback';
 import Lanes from '@/components/Lanes';
@@ -16,6 +17,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
   try { [P, R] = await Promise.all([pipeline(), radar()]); } catch (e: any) { return <Setup error={e.message} />; }
   const f = (await searchParams).f ?? '';
   const today = todayISO();
+  const brk = activeBreak(await getBreaks(), today);
   const [reminders, inbox] = await Promise.all([
     rows(db().from('reminders').select('id,text,due_on').eq('done', false).lte('due_on', today).order('due_on')),
     rows(db().from('inbox').select('id,text').in('status', ['new', 'unsure']).order('created_at', { ascending: false }).limit(5)),
@@ -35,6 +37,7 @@ export default async function Today({ searchParams }: { searchParams: Promise<{ 
         </div>
         <div className="rbar"><b style={{ fontSize: 22 }}>{P.readyN}/{P.total}</b><span className="muted s2">جاهز بالتاسك<br />والجاي</span></div>
       </div>
+      {brk && <div className="card vacbar" style={{ marginBottom: 12 }}>🌴 إجازة {brk.label} · لحد {fmt(brk.to)} · مفيش تنبيهات ولا غياب. أي شغل بيتسجل بيتكتب "اشتغل في الإجازة"</div>}
       <div className="bar" style={{ marginBottom: 12 }}><i style={{ width: `${(100 * P.readyN) / Math.max(P.total, 1)}%` }} /></div>
 
       <div className="chips" style={{ marginBottom: 12 }}>

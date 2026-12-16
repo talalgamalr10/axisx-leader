@@ -348,3 +348,8 @@ details.sk>summary{list-style:none} details.sk>summary::before{content:none} det
 .react-flow__resize-control.line{border-width:0!important;background:transparent!important}
 .react-flow__resize-control.handle{width:8px!important;height:8px!important;border-radius:2px;background:#60a5fa!important}
 @media(max-width:720px){.flowmap .react-flow__minimap{display:none}}
+
+.vacbar{background:#0f2a1f;border-color:#14532d;color:#86efac}
+.seg button.on.v{background:#0d9488;color:#fff}.as.v b{color:#2dd4bf}.dots i.v{background:#2dd4bf}
+.dots i.brk{outline:1px dashed #2dd4bf88}
+.brkrow{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center}

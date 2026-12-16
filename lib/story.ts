@@ -1,6 +1,7 @@
 // قصة العضو وخريطته: كل حاجة هنا محسوبة من اللي اتسجل، من غير ذكاء اصطناعي
 import { db, rows } from './db';
 import { KINDS, kindLabel } from './kinds';
+import { getBreaks, inBreak, startDate, clampSince } from './breaks';
 import { todayISO, addDays, daysBetween } from './dates';
 import { cusumDown } from './engines';
 
@@ -17,7 +18,7 @@ function dims(es: any[], tasks: any[]) {
   const c = (...k: string[]) => es.filter(e => k.includes(e.kind)).length;
   const kept = c('early', 'on_time', 'promise_kept') + tasks.filter(t => t.done_on_time).length;
   const broke = c('late_silent', 'promise_broken') + tasks.filter(t => t.done_on_time === false).length;
-  const att = c('attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote'), miss = c('attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late');
+  const att = c('attendance_present', 'meeting_present', 'attendance_remote', 'meeting_remote', 'attendance_vacation', 'meeting_vacation'), miss = c('attendance_absent', 'meeting_absent', 'attendance_late', 'meeting_late');
   return {
     commit: kept + broke ? kept / (kept + broke) : 0.5,
     initiative: Math.min(1, c('initiative') / 3),
@@ -32,9 +33,10 @@ const DIM_LABEL: Record<string, string> = { commit: 'التزام', initiative: 
 export async function memberStory(id: string) {
   const today = todayISO();
   const since = addDays(today, -W * 7);
+  const [SD, breaks] = await Promise.all([startDate(), getBreaks()]);
   const [members, entries, tasks, ms, skills] = await Promise.all([
     rows(db().from('members').select('id,name,leader_id,departments(name)').eq('status', 'active')),
-    rows(db().from('entries').select('id,member_id,related_member_id,kind,value,text,occurred_on').gte('occurred_on', addDays(today, -365))),
+    rows(db().from('entries').select('id,member_id,related_member_id,kind,value,text,occurred_on').gte('occurred_on', clampSince(addDays(today, -365), SD))),
     rows(db().from('tasks').select('owner_id,status,done_on_time,done_at')),
     rows(db().from('member_skills').select('member_id,skill_id,mastery,focus,plan,mentor_id')),
     rows(db().from('skills').select('id,name')),
@@ -55,7 +57,7 @@ export async function memberStory(id: string) {
   for (let w = W - 1; w >= 0; w--) {
     const es = mine.filter(e => weekOf(e.occurred_on) === w);
     const start = addDays(today, -(w * 7 + 6));
-    if (!es.length) { chapters.push({ start, net: 0, count: 0, title: 'هادي', tone: 'quiet', highlights: [] }); continue; }
+    if (!es.length) { const brk = [0, 1, 2, 3, 4, 5, 6].filter(i => inBreak(addDays(start, i), breaks)).length >= 4; chapters.push({ start, net: 0, count: 0, title: brk ? 'إجازة' : 'هادي', tone: 'quiet', highlights: [] }); continue; }
     const net = es.reduce((s, e) => s + val(e), 0);
     const has = (...k: string[]) => es.some(e => k.includes(e.kind));
     const title = has('initiative') ? 'بادر' : has('taught', 'helped') ? 'رفع غيره' : has('quality_high') ? 'شغل عالي' : has('learned') ? 'اتعلم' : has('late_silent', 'promise_broken') ? 'وقع' : has('attendance_absent', 'meeting_absent') ? 'غاب' : net > 0 ? 'ماشي' : 'عادي';
@@ -69,7 +71,7 @@ export async function memberStory(id: string) {
   const merged: Chapter[] = [];
   for (const c of chapters) {
     const prev = merged[merged.length - 1];
-    if (c.tone === 'quiet' && prev?.tone === 'quiet') { const n = (Number(prev.title.match(/\d+/)?.[0]) || 1) + 1; prev.title = `هادي ${n} أسابيع`; }
+    if (c.tone === 'quiet' && prev?.tone === 'quiet' && c.title === 'هادي' && /^هادي/.test(prev.title)) { const n = (Number(prev.title.match(/\d+/)?.[0]) || 1) + 1; prev.title = `هادي ${n} أسابيع`; }
     else merged.push({ ...c });
   }
   chapters.length = 0; chapters.push(...merged);

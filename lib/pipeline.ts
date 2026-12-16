@@ -1,7 +1,8 @@
 // خط التاسكات: لكل عضو التاسك اللي معاه دلوقتي + اللي بعده (متجهز أو مقترح من الخطة)
 import { db, rows, getKV } from './db';
 import { radar, MemberState } from './engines';
-import { todayISO, daysBetween } from './dates';
+import { todayISO, daysBetween, addDays } from './dates';
+import { getBreaks, activeBreak, breakDays } from './breaks';
 
 export type Task = { id: string; title: string; owner_id: string | null; project_id: string | null; skill_id: string | null; difficulty: number; due: string | null; status: string; created_at: string; done_at?: string | null; done_on_time?: boolean | null };
 export type Suggest = { task?: Task; title: string; why: string[]; score: number; from: 'pool' | 'plan' };
@@ -17,6 +18,8 @@ const overlap = (a: string, b: string) => { const A = new Set(words(a)); return 
 
 export async function pipeline() {
   const today = todayISO();
+  const breaks = await getBreaks();
+  const onBreak = Boolean(activeBreak(breaks, today));
   const [r, tasks, projects, ms, skills, plan] = await Promise.all([
     radar(),
     rows<Task>(db().from('tasks').select('*').order('created_at')),
@@ -45,7 +48,7 @@ export async function pipeline() {
       m, current, queue, next, lastDone: done[0], doneCount: done.length,
       onTimeRate: rated.length ? rated.filter(t => t.done_on_time).length / rated.length : null,
       daysOn: current ? daysBetween(current.created_at.slice(0, 10), today) : 0,
-      late: Boolean(current?.due && current.due < today),
+      late: Boolean(!onBreak && current?.due && daysBetween(current.due, today) - breakDays(addDays(current.due, 1), today, breaks) > 0),
       ready: Boolean(current && next),
     };
     return lane;

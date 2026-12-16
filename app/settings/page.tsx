@@ -4,9 +4,11 @@ import { settings } from '@/lib/engines';
 import { KINDS, BASE_KINDS } from '@/lib/kinds';
 import { aiReady } from '@/lib/groq';
 import Setup from '@/components/Setup';
+import { getBreaks } from '@/lib/breaks';
+import { fmt } from '@/lib/dates';
 import {
   saveSettings, resetSettings, saveKind, resetKind, addDepartment, renameDepartment, deleteDepartment, addArea, deleteArea,
-  addCustomFieldDef, removeCustomFieldDef, setVaultCode, logout,
+  addCustomFieldDef, removeCustomFieldDef, setVaultCode, logout, addBreak, delBreak,
 } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +21,7 @@ function Num({ name, label, v, min = 0, max, step }: { name: string; label: stri
 
 export default async function Settings() {
   if (!configured()) return <Setup />;
+  const breaks = await getBreaks();
   const [S, depts, areas, fields, fb, kOver] = await Promise.all([
     settings(),
     rows(db().from('departments').select('id,name').order('sort')),
@@ -35,6 +38,25 @@ export default async function Settings() {
     <main className="wrap">
       <h1>الإعدادات</h1>
       <div className="stack">
+
+        <details className="card set" open>
+          <summary><h2>البداية والإجازات</h2></summary>
+          <div className="stack">
+            <form action={saveSettings} className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <label className="sf" style={{ flex: 1 }}><span>الحساب يبدأ من</span><input type="date" name="startDate" defaultValue={S.startDate} /></label>
+              <button className="primary">احفظ</button>
+            </form>
+            {breaks.map(b => (
+              <div key={b.id} className="row between"><span>🌴 {b.label} <span className="muted s2">{fmt(b.from)} ← {fmt(b.to)}</span></span><form action={delBreak}><input type="hidden" name="id" value={b.id} /><button className="sm ghost danger">×</button></form></div>
+            ))}
+            <form action={addBreak} className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+              <input name="label" placeholder="إجازة إيه؟ (امتحانات)" style={{ flex: 1, minWidth: 130 }} />
+              <input type="date" name="from" required style={{ width: 'auto' }} />
+              <input type="date" name="to" required style={{ width: 'auto' }} />
+              <button className="sm primary">ضيف إجازة</button>
+            </form>
+          </div>
+        </details>
 
         <details className="card set">
           <summary><h2>المتابعة</h2></summary>

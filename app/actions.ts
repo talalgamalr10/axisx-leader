@@ -10,6 +10,7 @@ import { KINDS, coach, loadKinds } from '@/lib/kinds';
 import { bkt } from '@/lib/engines';
 import { chat, aiReady, parseJSON } from '@/lib/groq';
 import { todayISO } from '@/lib/dates';
+import { getBreaks, inBreak, activeBreak } from '@/lib/breaks';
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? '').trim();
 const n = (v: string) => (v === '' ? null : v);
@@ -119,8 +120,9 @@ export async function markFollowed(f: FormData) {
 }
 export async function addEntry(f: FormData) {
   await loadKinds();
+  const _brk = activeBreak(await getBreaks(), s(f, 'occurred_on') || todayISO());
   const kind = s(f, 'kind') || 'note';
-  const text = s(f, 'text');
+  const text = [s(f, 'text'), _brk ? `· اشتغل في إجازة ${_brk.label}` : ''].filter(Boolean).join(' ');
   await q(db().from('entries').insert({
     member_id: s(f, 'member_id'), kind, text, value: kind === 'energy' ? Number(s(f, 'value') || 3) : (KINDS[kind]?.value ?? Number(s(f, 'value') || 0)),
     related_member_id: n(s(f, 'related_member_id')), occurred_on: s(f, 'occurred_on') || todayISO(),
@@ -132,7 +134,13 @@ export async function deleteEntry(f: FormData) { await q(db().from('entries').de
 export async function bulkAttendance(f: FormData) {
   const day = s(f, 'occurred_on') || todayISO(), type = s(f, 'type') || 'attendance';
   const inserts: any[] = [];
-  for (const [k, v] of f.entries()) if (k.startsWith('m_') && v) inserts.push({ member_id: k.slice(2), kind: `${type}_${v}`, value: KINDS[`${type}_${v}`]?.value ?? 0, occurred_on: day });
+  const brk = inBreak(day, await getBreaks());
+  for (const [k, v] of f.entries()) if (k.startsWith('m_') && v) {
+    // في الإجازة: اللي حضر يتكتب "اشتغل في الإجازة"، ومحدش يتسجل غايب
+    if (brk && ['absent', 'late', 'excused'].includes(String(v))) continue;
+    const vv = brk && ['present', 'remote'].includes(String(v)) ? 'vacation' : v;
+    inserts.push({ member_id: k.slice(2), kind: `${type}_${vv}`, value: KINDS[`${type}_${vv}`]?.value ?? 0, occurred_on: day });
+  }
   // يوم واحد = تسجيل واحد لكل عضو: امسح القديم لنفس اليوم والنوع
   if (inserts.length) {
     await q(db().from('entries').delete().eq('occurred_on', day).like('kind', `${type}_%`).in('member_id', inserts.map(i => i.member_id)));
@@ -143,7 +151,9 @@ export async function bulkAttendance(f: FormData) {
 export async function setAttendance(f: FormData) {
   const day = s(f, 'day') || todayISO(), type = s(f, 'type') || 'attendance', id = s(f, 'member_id'), v = s(f, 'v');
   await q(db().from('entries').delete().eq('occurred_on', day).eq('member_id', id).like('kind', `${type}_%`));
-  if (v) await q(db().from('entries').insert({ member_id: id, kind: `${type}_${v}`, value: KINDS[`${type}_${v}`]?.value ?? 0, occurred_on: day }));
+  const brk = inBreak(day, await getBreaks());
+  const vv = brk && ['present', 'remote'].includes(v) ? 'vacation' : v;
+  if (v && !(brk && ['absent', 'late', 'excused'].includes(v))) await q(db().from('entries').insert({ member_id: id, kind: `${type}_${vv}`, value: KINDS[`${type}_${vv}`]?.value ?? 0, occurred_on: day }));
   all();
 }
 export async function toggleRemote(f: FormData) { await patchCustom(s(f, 'id'), { remote: s(f, 'on') === '1' }); all(); }
@@ -483,12 +493,18 @@ export async function feedback(f: FormData) { await q(db().from('feedback').inse
 export async function saveSettings(f: FormData) {
   const cur = await getKV<any>('settings', {});
   const NUM = ['silenceDays', 'readyPositives', 'needNegatives', 'morningTop', 'temperature', 'minDept', 'maxLoad', 'chronicWeeks', 'followEvery', 'wNeed', 'wReady', 'wNew', 'wDay', 'wFresh'];
-  const TXT = ['model', 'stages', 'horizons', 'vaultCats'];
+  const TXT = ['model', 'stages', 'horizons', 'vaultCats', 'startDate'];
   for (const k of NUM) if (f.has(k) && s(f, k) !== '') cur[k] = Number(s(f, k));
   for (const k of TXT) if (f.has(k)) cur[k] = s(f, k);
   if (f.has('_morning')) cur.morningOn = f.get('morningOn') === 'on';
   await setKV('settings', cur); all();
 }
+export async function addBreak(f: FormData) {
+  const from = s(f, 'from'), to = s(f, 'to') || from; if (!from) return;
+  const bs = await getBreaks(); bs.push({ id: Date.now().toString(36), from, to: to < from ? from : to, label: s(f, 'label') || 'إجازة' });
+  bs.sort((a, b) => a.from.localeCompare(b.from)); await setKV('breaks', bs); all();
+}
+export async function delBreak(f: FormData) { await setKV('breaks', (await getBreaks()).filter(b => b.id !== s(f, 'id'))); all(); }
 export async function resetSettings() { await setKV('settings', {}); all(); }
 // الإشارات: تعديل الاسم والقيمة والزرار السريع والإخفاء، أو نوع جديد
 export async function saveKind(f: FormData) {

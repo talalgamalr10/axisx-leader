@@ -2,6 +2,7 @@
 import { db, rows, getKV } from './db';
 import { kindValue, kindLabel, loadKinds } from './kinds';
 import { todayISO, daysBetween, addDays } from './dates';
+import { getBreaks, inBreak, activeBreak, breakDays, clampSince } from './breaks';
 
 export type Item = {
   kind: string;            // نوع الاقتراح (للتعلم من رأيك)
@@ -29,6 +30,7 @@ export const DEFAULT_SETTINGS = {
   needNegatives: 2,
   morningTop: 3,
   morningOn: true,
+  startDate: '',
   model: '',
   temperature: 0.2,
   // الأقسام
@@ -79,7 +81,9 @@ function betaSample(a: number, b: number) {
 export async function radar() {
   const S = await settings();
   const today = todayISO();
-  const since = addDays(today, -60);
+  const [breaks] = await Promise.all([getBreaks()]);
+  const onBreak = activeBreak(breaks, today);
+  const since = clampSince(addDays(today, -60), S.startDate);
   const [members, entries, tasks, promises, skills, mskills, reminders, ideas, projects, fb] = await Promise.all([
     rows(db().from('members').select('id,name,role,leader_id,last_followed_at,departments(name)').eq('status', 'active').order('name')),
     rows(db().from('entries').select('member_id,kind,value,occurred_on,created_at,related_member_id').gte('occurred_on', since)),
@@ -94,13 +98,14 @@ export async function radar() {
   ]);
 
   const byMember = new Map<string, any[]>();
-  for (const e of entries) { if (!e.member_id) continue; (byMember.get(e.member_id) ?? byMember.set(e.member_id, []).get(e.member_id)!).push(e); }
+  // غياب/تأخير جوه فترة إجازة مش بيتحسب
+  for (const e of entries.filter(e => !(inBreak(e.occurred_on, breaks) && /^(attendance|meeting)_(absent|late)/.test(e.kind)))) { if (!e.member_id) continue; (byMember.get(e.member_id) ?? byMember.set(e.member_id, []).get(e.member_id)!).push(e); }
   const name = (id: string) => members.find(m => m.id === id)?.name ?? '';
 
   const states: MemberState[] = members.map(m => {
     const es = (byMember.get(m.id) ?? []).sort((a, b) => b.occurred_on.localeCompare(a.occurred_on));
     const last = es[0]?.occurred_on;
-    const silence = last ? daysBetween(last, today) : 99;
+    const silence = last ? Math.max(0, daysBetween(last, today) - breakDays(addDays(last, 1), today, breaks)) : 99;
     const in14 = es.filter(e => daysBetween(e.occurred_on, today) <= 14);
     const val = (e: any) => (e.kind === 'energy' ? 0 : e.value ?? kindValue(e.kind));
     const pos14 = in14.filter(e => val(e) > 0).length, neg14 = in14.filter(e => val(e) < 0).length;
@@ -110,13 +115,14 @@ export async function radar() {
     const trend = recent - before;
     const weeks = Array.from({ length: 8 }, (_, w) => sum(es.filter(e => { const d = daysBetween(e.occurred_on, today); return d >= (7 - w) * 7 && d < (8 - w) * 7; })));
     const shift = cusumDown(weeks);
-    const overdue = tasks.filter(t => t.owner_id === m.id && t.status !== 'done' && t.due && t.due < today).length;
-    const openPromises = promises.filter(p => p.member_id === m.id && p.due && p.due < today).length;
+    const late = (d: string) => daysBetween(d, today) - breakDays(addDays(d, 1), today, breaks) > 0;
+    const overdue = onBreak ? 0 : tasks.filter(t => t.owner_id === m.id && t.status !== 'done' && t.due && late(t.due)).length;
+    const openPromises = onBreak ? 0 : promises.filter(p => p.member_id === m.id && p.due && late(p.due)).length;
     const newSinceFollow = es.filter(e => !m.last_followed_at || e.created_at > m.last_followed_at).length;
     const reasons: string[] = [];
     let status: MemberState['status'] = 'ok';
     const empty = es.length === 0;
-    if (!empty && silence >= S.silenceDays) reasons.push(`مفيش أخبار من ${silence} يوم`);
+    if (!empty && !onBreak && silence >= S.silenceDays) reasons.push(`مفيش أخبار من ${silence} يوم`);
     if (neg14 >= S.needNegatives) reasons.push(`${neg14} إشارات سلبية في أسبوعين`);
     if (overdue) reasons.push(`${overdue} مهمة متأخرة`);
     if (openPromises) reasons.push(`${openPromises} وعد عدّى ميعاده`);
