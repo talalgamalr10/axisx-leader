@@ -48,7 +48,7 @@ export default async function Projects({ searchParams }: { searchParams: Promise
               {ts.length > 0 && <div className="bar"><i style={{ width: `${(100 * done) / ts.length}%` }} /></div>}
               {p.description && <div className="muted">{p.description}</div>}
               {!p.loose && ts.length > 0 && (
-                <details className="pmap"><summary>الخريطة</summary><FlowMap {...projectMap(p, ts, name, today)} height={460} /></details>
+                <details className="pmap"><summary>الخريطة</summary><FlowMap {...projectMap(p, ts, name, today)} height={500} scope={p.id} /></details>
               )}
               <div className="list">
                 {ts.map(t => (

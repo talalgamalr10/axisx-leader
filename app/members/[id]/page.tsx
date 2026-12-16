@@ -78,8 +78,8 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
 
       {/* القصة */}
       <section className="card">
-        <div className="row between"><h2>رحلته</h2><span className="muted s2">اسحب وكبّر · اضغط على أي حد يفتحه</span></div>
-        <FlowMap {...memberMap(m, lane, story, doneTasks)} height={560} />
+        <h2>رحلته</h2>
+        <FlowMap {...memberMap(m, lane, story, doneTasks)} height={600} scope={id} taskFor={id} />
       </section>
       <section className="card">
         <div className="row between"><h2>قصته</h2><span className="muted">آخر 12 أسبوع</span></div>
