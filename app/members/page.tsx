@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { configured, db, rows } from '@/lib/db';
 import { radar, summaryLine } from '@/lib/engines';
 import Setup from '@/components/Setup';
-import { addMember } from '../actions';
+import { addMember, updateMember } from '../actions';
 import { Avatar } from '@/components/Viz';
 import TeamView from '@/components/TeamView';
 import DeptsView from '@/components/DeptsView';
@@ -56,7 +56,19 @@ export default async function Members({ searchParams }: { searchParams: Promise<
         </form>
       </details>
       </>}
-      {archived.length > 0 && <p className="muted" style={{ marginTop: 16 }}>أعضاء سابقين: {archived.map(a => <Link key={a.id} href={`/members/${a.id}`}>{a.name} </Link>)}</p>}
+      {view === 'list' && archived.length > 0 && (
+        <section className="card" style={{ marginTop: 16 }}>
+          <h2>السابقين <span className="muted">{archived.length}</span></h2>
+          <div className="list">
+            {archived.map(a => (
+              <div key={a.id} className="row between">
+                <Link href={`/members/${a.id}`}>{a.name} <span className="muted s2">· سجله كامل ←</span></Link>
+                <form action={updateMember}><input type="hidden" name="id" value={a.id} /><input type="hidden" name="status" value="active" /><button className="sm ghost">رجّعه</button></form>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </main>
   );
 }
