@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>نادي الواحة للولاء</title>
-<meta name="claude:search" content="موقع تجريبي لبرنامج ولاء فندق ومطعم خياليين باسم نادي الواحة. فيه مستويات عضوية وحاسبة نقاط واستمارة تسجيل وبطاقات ولاء وحساب عضو برمز QR واستبدال مكافآت وحجز غرفة أو طاولة. التصميم بألوان أزرق مخضر داكن وذهبي نحاسي، ويعمل كنموذج ويب لمشروع جامعي في إدارة الضيافة.">
+<title>Oasis Club Loyalty Program</title>
+<meta name="claude:search" content="Demo website for a loyalty program of a fictional hotel and restaurant called Oasis Club. It has membership tiers, a points calculator, a sign-up form, loyalty cards, a member account with a QR code, reward redemption, and room or table booking. Dark teal and copper-gold design.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Reem+Kufi:wght@500..700&display=swap">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Reem+Kufi:wght@500..700&display=swap"></noscript>
 <style>
-/* التصميم: أزرق مخضر داكن + ذهبي نحاسي، صفحة واحدة بأقسام متتالية وبطاقات عضوية كأجسام حقيقية */
+/* Design: dark teal + copper gold, one page of stacked sections, membership cards as physical objects */
 :root{
   --bg:#F2F5F3; --surface:#FFFFFF; --ink:#12262B; --muted:#4A5F66; --line:#D5DEDB;
   --brand:#0E3B43; --onbrand:#F4F1E8; --gold:#8F5F0A; --goldfill:#D9A94A; --ongold:#1F1706;
@@ -63,14 +63,14 @@ header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:var(--
 </style>
 <header class="top">
   <div class="wrap">
-    <a class="logo" href="#top"><i></i>نادي الواحة</a>
-    <nav aria-label="أقسام الموقع">
-      <a href="#program" data-go="program">البرنامج</a>
-      <a href="#cards" data-go="cards">البطاقات</a>
-      <a href="#join" data-go="join">التسجيل</a>
-      <a href="#account" data-go="account">حسابي</a>
-      <a href="#book" data-go="book">الحجز</a>
-      <a href="#benefits" data-go="benefits">المزايا</a>
+    <a class="logo" href="#top"><i></i>Oasis Club</a>
+    <nav aria-label="Site sections">
+      <a href="#program" data-go="program">Program</a>
+      <a href="#cards" data-go="cards">Cards</a>
+      <a href="#join" data-go="join">Sign up</a>
+      <a href="#account" data-go="account">My account</a>
+      <a href="#book" data-go="book">Booking</a>
+      <a href="#benefits" data-go="benefits">Benefits</a>
     </nav>
   </div>
 </header>
@@ -93,19 +93,20 @@ header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:var(--
 <div class="hero">
   <div class="wrap">
     <div>
-      <span class="tag" style="background:rgba(255,255,255,.12);color:#F4F1E8">فندق الواحة الذهبية ومطعم سفرة النخيل</span>
-      <h1 style="margin-top:14px">نادي الواحة</h1>
-      <p class="sub">كل إقامة وكل وجبة تقرّبك من مزايا أكثر. سجّل مجانًا، اجمع نقاطك، وانتقل بين مستويات العضوية من الفضي إلى البلاتيني.</p>
+      <span class="tag" style="background:rgba(255,255,255,.12);color:#F4F1E8">Golden Oasis Hotel &amp; Palm Table Restaurant</span>
+      <h1 style="margin-top:14px">Oasis Club</h1>
+      <p class="sub">Every stay and every meal brings you closer to more perks. Join for free, collect points, and move up from Silver to Platinum.</p>
       <div class="ctas">
-        <a class="btn gold" href="#join" data-go="join">انضم إلى النادي</a>
-        <a class="btn ghost" href="#account" data-go="account">شوف حسابي التجريبي</a>
+        <a class="btn gold" href="#join" data-go="join">Join the club</a>
+        <a class="btn ghost" href="#account" data-go="account">See my demo account</a>
       </div>
-      <p class="demo-flag">مشروع جماعي في إدارة الضيافة. الفندق والمطعم والأرقام مثال تصميمي وليست منشأة حقيقية.</p>
+      <p class="demo-flag">A group project for Hospitality Management. The hotel, restaurant and numbers are a design example, not a real business.</p>
     </div>
-    <div class="facts" aria-label="ملخص البرنامج">
-      <div class="fact"><b>3</b><span>مستويات عضوية: فضي وذهبي وبلاتيني</span></div>
-      <div class="fact"><b>10</b><span>نقاط على كل 1 دولار تنفقه في الغرف أو المطعم</span></div>
-      <div class="fact"><b>QR</b><span>بطاقة رقمية وحجز مباشر للغرف والطاولات</span></div>
+    <div class="facts" aria-label="Program summary">
+      <div class="fact"><b>3</b><span>Membership tiers: Silver, Gold and Platinum</span></div>
+      <div class="fact"><b>10</b><span>points for every $1 you spend on rooms or dining</span></div>
+      <div class="fact"><b>10–30%</b><span>Off direct room bookings: 10% Silver, 20% Gold, 30% Platinum</span></div>
+      <div class="fact"><b>QR</b><span>Digital card and direct booking for rooms and tables</span></div>
     </div>
   </div>
 </div>
@@ -133,46 +134,46 @@ header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:var(--
 </style>
 <section id="program">
   <div class="wrap">
-    <span class="eyebrow">أولًا: أنواع البرنامج</span>
-    <h2 class="h2">ثلاث طرق لتكسب من إقامتك ووجباتك</h2>
-    <p class="lead">البرنامج يجمع ثلاثة أنظمة في عضوية واحدة. العضو يبدأ مجانًا بالمستوى الفضي، ويرتقي بالنقاط، أو يشترك في عضوية VIP ليبدأ من الذهبي مباشرة.</p>
+    <span class="eyebrow">Part 1: Program types</span>
+    <h2 class="h2">Three ways to earn from your stays and meals</h2>
+    <p class="lead">The program combines three systems in one membership. Members start free at Silver and move up with points, or join VIP to start at Gold right away.</p>
 
     <div class="types">
-      <div class="card"><span class="tag">مستويات</span><h3 style="margin-top:10px">العضوية المتدرجة</h3><p class="big">فضي · ذهبي · بلاتيني</p><p class="note">كل مستوى يفتح مزايا إقامة أكثر في الفندق والمطعم.</p></div>
-      <div class="card"><span class="tag">نقاط</span><h3 style="margin-top:10px">نظام النقاط</h3><p class="big">1 دولار = 10 نقاط</p><p class="note">على الإنفاق في الغرف والمطعم. كل 100 نقطة تساوي 1 دولار في المكافآت.</p></div>
-      <div class="card"><span class="tag">مدفوع</span><h3 style="margin-top:10px">عضوية VIP</h3><p class="big">99 دولار سنويًا</p><p class="note">اشتراك سنوي يمنحك المستوى الذهبي فورًا بدون انتظار جمع النقاط.</p></div>
+      <div class="card"><span class="tag">Tiers</span><h3 style="margin-top:10px">Tiered membership</h3><p class="big">Silver · Gold · Platinum</p><p class="note">Each tier unlocks more perks at the hotel and the restaurant.</p></div>
+      <div class="card"><span class="tag">Points</span><h3 style="margin-top:10px">Points system</h3><p class="big">$1 = 10 points</p><p class="note">On spending in rooms and the restaurant. Every 100 points equal $1 in rewards.</p></div>
+      <div class="card"><span class="tag">Paid</span><h3 style="margin-top:10px">VIP membership</h3><p class="big">$99 per year</p><p class="note">An annual subscription that gives you Gold right away, with no waiting to collect points.</p></div>
     </div>
 
     <div class="card scroll-x" style="padding:8px 12px">
-      <table aria-label="مقارنة مستويات العضوية">
-        <thead><tr><th>المستوى</th><th>الوصول إليه</th><th>مضاعف النقاط</th><th>خصم الحجز المباشر</th><th>مزايا الإقامة</th></tr></thead>
+      <table aria-label="Membership tier comparison">
+        <thead><tr><th>Tier</th><th>How to reach it</th><th>Points multiplier</th><th>Direct-booking discount</th><th>Stay perks</th></tr></thead>
         <tbody>
-          <tr><td class="tier-name"><span class="dot silver"></span>فضي</td><td>مجانًا عند التسجيل</td><td>×1</td><td>3%</td><td>مشروب ترحيبي في المطعم</td></tr>
-          <tr><td class="tier-name"><span class="dot gold"></span>ذهبي</td><td>5,000 نقطة أو اشتراك VIP</td><td>×1.25</td><td>8%</td><td>تأخير المغادرة حتى 2 ظهرًا، وترقية حسب التوفر</td></tr>
-          <tr><td class="tier-name"><span class="dot platinum"></span>بلاتيني</td><td>15,000 نقطة</td><td>×1.5</td><td>12%</td><td>ترقية مجانية، ومغادرة حتى 4 عصرًا، وطاولة محجوزة دائمًا</td></tr>
+          <tr><td class="tier-name"><span class="dot silver"></span>Silver</td><td>Free when you sign up</td><td>×1</td><td><b>10%</b></td><td>Welcome drink at the restaurant</td></tr>
+          <tr><td class="tier-name"><span class="dot gold"></span>Gold</td><td>5,000 points or VIP subscription</td><td>×1.25</td><td><b>20%</b></td><td>Late checkout until 2 PM, and upgrade when available</td></tr>
+          <tr><td class="tier-name"><span class="dot platinum"></span>Platinum</td><td>15,000 points</td><td>×1.5</td><td><b>30%</b></td><td>Free upgrade, checkout until 4 PM, and a table always reserved</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="card calc" aria-labelledby="calc-h">
       <div>
-        <h3 id="calc-h" style="font-size:26px">احسب نقاطك</h3>
-        <p class="note">حرّك المؤشرين لتعرف كم نقطة تكسب في زيارة واحدة.</p>
-        <label for="c-room"><span class="row-val"><span>الإنفاق على الغرف</span><b id="c-room-v">600 دولار</b></span></label>
+        <h3 id="calc-h" style="font-size:26px">Calculate your points</h3>
+        <p class="note">Move the two sliders to see how many points you earn in one visit.</p>
+        <label for="c-room"><span class="row-val"><span>Room spending</span><b id="c-room-v">$600</b></span></label>
         <input id="c-room" type="range" min="0" max="2000" step="50" value="600">
-        <label for="c-food"><span class="row-val"><span>الإنفاق في المطعم</span><b id="c-food-v">150 دولار</b></span></label>
+        <label for="c-food"><span class="row-val"><span>Restaurant spending</span><b id="c-food-v">$150</b></span></label>
         <input id="c-food" type="range" min="0" max="800" step="10" value="150">
-        <label style="margin-top:14px" id="c-seg-l">مستواك</label>
+        <label style="margin-top:14px" id="c-seg-l">Your tier</label>
         <div class="seg" role="radiogroup" aria-labelledby="c-seg-l">
-          <input type="radio" name="c-tier" id="ct0" value="0" checked><label for="ct0">فضي</label>
-          <input type="radio" name="c-tier" id="ct1" value="1"><label for="ct1">ذهبي</label>
-          <input type="radio" name="c-tier" id="ct2" value="2"><label for="ct2">بلاتيني</label>
+          <input type="radio" name="c-tier" id="ct0" value="0" checked><label for="ct0">Silver</label>
+          <input type="radio" name="c-tier" id="ct1" value="1"><label for="ct1">Gold</label>
+          <input type="radio" name="c-tier" id="ct2" value="2"><label for="ct2">Platinum</label>
         </div>
       </div>
       <div class="result" aria-live="polite">
-        <span class="note">نقاط هذه الزيارة</span>
+        <span class="note">Points for this visit</span>
         <span class="pts" id="c-pts">7,500</span>
-        <span id="c-val" class="note">تساوي 75 دولار في المكافآت</span>
+        <span id="c-val" class="note">Worth $75 in rewards</span>
         <span id="c-next" class="note"></span>
       </div>
     </div>
@@ -202,33 +203,33 @@ header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:var(--
 </style>
 <section id="cards">
   <div class="wrap">
-    <span class="eyebrow">ثالثًا: بطاقات الولاء</span>
-    <h2 class="h2">بطاقة لكل مستوى</h2>
-    <p class="lead">كل مستوى له تصميم وتقنية قراءة تناسبه. البطاقة الفضية تُقرأ بالباركود لأنها الأرخص في الإصدار، والذهبية والبلاتينية بتقنية التقريب لسرعة الخدمة.</p>
+    <span class="eyebrow">Part 3: Loyalty cards</span>
+    <h2 class="h2">One card for every tier</h2>
+    <p class="lead">Each tier has its own design and reading technology. The Silver card uses a barcode because it is the cheapest to issue, while Gold and Platinum use tap technology for faster service.</p>
     <div class="cardrow">
-      <div class="vcard silver" aria-label="بطاقة العضوية الفضية">
-        <div class="head"><span>نادي الواحة</span><span>فضي</span></div>
-        <div class="mid"><div class="barcode" role="img" aria-label="باركود"></div></div>
-        <div class="foot"><div><div class="nm">اسم العضو</div><div class="no">OW-000000</div></div><span class="how">مسح باركود</span></div>
+      <div class="vcard silver" aria-label="Silver membership card">
+        <div class="head"><span>Oasis Club</span><span>Silver</span></div>
+        <div class="mid"><div class="barcode" role="img" aria-label="Barcode"></div></div>
+        <div class="foot"><div><div class="nm">Member name</div><div class="no">OW-000000</div></div><span class="how">Barcode scan</span></div>
       </div>
-      <div class="vcard gold" aria-label="بطاقة العضوية الذهبية">
-        <div class="head"><span>نادي الواحة</span><span>ذهبي</span></div>
-        <div class="mid"><div class="chip"></div><svg class="rfid" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-label="تقنية التقريب"><path d="M12 30c4-4 4-12 0-16"/><path d="M20 35c7-7 7-21 0-28"/><path d="M28 40c10-10 10-30 0-40" transform="translate(0 2)"/></svg></div>
-        <div class="foot"><div><div class="nm">اسم العضو</div><div class="no">OW-000000</div></div><span class="how">RFID أو شريط مغناطيسي</span></div>
+      <div class="vcard gold" aria-label="Gold membership card">
+        <div class="head"><span>Oasis Club</span><span>Gold</span></div>
+        <div class="mid"><div class="chip"></div><svg class="rfid" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-label="Tap technology"><path d="M12 30c4-4 4-12 0-16"/><path d="M20 35c7-7 7-21 0-28"/><path d="M28 40c10-10 10-30 0-40" transform="translate(0 2)"/></svg></div>
+        <div class="foot"><div><div class="nm">Member name</div><div class="no">OW-000000</div></div><span class="how">RFID or magnetic stripe</span></div>
       </div>
-      <div class="vcard platinum" aria-label="بطاقة العضوية البلاتينية">
-        <div class="head"><span>نادي الواحة</span><span>بلاتيني</span></div>
-        <div class="mid"><div class="chip"></div><svg class="rfid" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-label="تقنية التقريب"><path d="M12 30c4-4 4-12 0-16"/><path d="M20 35c7-7 7-21 0-28"/><path d="M28 40c10-10 10-30 0-40" transform="translate(0 2)"/></svg></div>
-        <div class="foot"><div><div class="nm">اسم العضو</div><div class="no">OW-000000</div></div><span class="how">RFID</span></div>
+      <div class="vcard platinum" aria-label="Platinum membership card">
+        <div class="head"><span>Oasis Club</span><span>Platinum</span></div>
+        <div class="mid"><div class="chip"></div><svg class="rfid" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-label="Tap technology"><path d="M12 30c4-4 4-12 0-16"/><path d="M20 35c7-7 7-21 0-28"/><path d="M28 40c10-10 10-30 0-40" transform="translate(0 2)"/></svg></div>
+        <div class="foot"><div><div class="nm">Member name</div><div class="no">OW-000000</div></div><span class="how">RFID</span></div>
       </div>
     </div>
     <div class="card scroll-x" style="padding:8px 12px">
-      <table class="how-t" aria-label="مقارنة تقنيات قراءة البطاقة">
-        <thead><tr><th>التقنية</th><th>طريقة القراءة</th><th>ميزتها</th><th>عيبها</th></tr></thead>
+      <table class="how-t" aria-label="Card reading technology comparison">
+        <thead><tr><th>Technology</th><th>How it is read</th><th>Advantage</th><th>Drawback</th></tr></thead>
         <tbody>
-          <tr><td>الباركود</td><td>مسح ضوئي بالقارئ أو الكاميرا</td><td>أرخص في الطباعة والإصدار</td><td>يتأثر بتلف الطباعة وسهل النسخ</td></tr>
-          <tr><td>الشريط المغناطيسي</td><td>سحب البطاقة داخل القارئ</td><td>متوافق مع أجهزة كثيرة قديمة</td><td>يتآكل مع الاستخدام وسهل النسخ</td></tr>
-          <tr><td>RFID</td><td>تقريب البطاقة من القارئ</td><td>سريع ولا يحتاج احتكاكًا</td><td>تكلفته أعلى</td></tr>
+          <tr><td>Barcode</td><td>Optical scan by a reader or camera</td><td>Cheapest to print and issue</td><td>Affected by print wear and easy to copy</td></tr>
+          <tr><td>Magnetic stripe</td><td>Swipe the card through the reader</td><td>Works with many older devices</td><td>Wears out with use and easy to copy</td></tr>
+          <tr><td>RFID</td><td>Hold the card near the reader</td><td>Fast and needs no contact</td><td>Higher cost</td></tr>
         </tbody>
       </table>
     </div>
@@ -260,39 +261,39 @@ fieldset{border:0;padding:0;margin:0 0 16px}
 </style>
 <section id="join">
   <div class="wrap">
-    <span class="eyebrow">ثانيًا: استمارة التسجيل</span>
-    <h2 class="h2">انضم في دقيقة واحدة</h2>
-    <p class="lead">الاستمارة تجمع بيانات التواصل والتفضيلات، وتطلب موافقة على الشروط وسياسة الخصوصية، وتعطيك كوبون ترحيب فور التسجيل.</p>
+    <span class="eyebrow">Part 2: Application form</span>
+    <h2 class="h2">Join in one minute</h2>
+    <p class="lead">The form collects contact details and preferences, asks you to accept the terms and privacy policy, and gives you a welcome coupon as soon as you sign up.</p>
     <div class="join">
       <form class="card" id="joinForm" novalidate>
         <div class="two">
-          <div class="fld"><label for="f-name">الاسم الكامل</label><input id="f-name" type="text" autocomplete="name" placeholder="مثال: منى السيد"></div>
-          <div class="fld"><label for="f-phone">رقم الهاتف</label><input id="f-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="01000000000"></div>
+          <div class="fld"><label for="f-name">Full name</label><input id="f-name" type="text" autocomplete="name" placeholder="e.g. Mona El-Sayed"></div>
+          <div class="fld"><label for="f-phone">Phone number</label><input id="f-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+1 555 010 0000"></div>
         </div>
         <div class="two">
-          <div class="fld"><label for="f-mail">البريد الإلكتروني</label><input id="f-mail" type="email" autocomplete="email" placeholder="name@example.com"></div>
-          <div class="fld"><label for="f-pref">وسيلة التواصل المفضلة</label><select id="f-pref"><option>إشعارات التطبيق</option><option>رسالة نصية</option><option>بريد إلكتروني</option></select></div>
+          <div class="fld"><label for="f-mail">Email</label><input id="f-mail" type="email" autocomplete="email" placeholder="name@example.com"></div>
+          <div class="fld"><label for="f-pref">Preferred contact method</label><select id="f-pref"><option>App notifications</option><option>Text message</option><option>Email</option></select></div>
         </div>
         <fieldset>
-          <span class="legend" id="pl">تفضيلات الإقامة والطعام (اختياري)</span>
+          <span class="legend" id="pl">Stay and dining preferences (optional)</span>
           <div class="prefs" role="group" aria-labelledby="pl">
-            <input type="checkbox" id="p1" value="غرفة هادئة"><label for="p1">غرفة هادئة</label>
-            <input type="checkbox" id="p2" value="طابق مرتفع"><label for="p2">طابق مرتفع</label>
-            <input type="checkbox" id="p3" value="غرفة لغير المدخنين"><label for="p3">غرفة لغير المدخنين</label>
-            <input type="checkbox" id="p4" value="أطباق نباتية"><label for="p4">أطباق نباتية</label>
-            <input type="checkbox" id="p5" value="جلسة خارجية"><label for="p5">جلسة خارجية</label>
+            <input type="checkbox" id="p1" value="Quiet room"><label for="p1">Quiet room</label>
+            <input type="checkbox" id="p2" value="High floor"><label for="p2">High floor</label>
+            <input type="checkbox" id="p3" value="Non-smoking room"><label for="p3">Non-smoking room</label>
+            <input type="checkbox" id="p4" value="Vegetarian dishes"><label for="p4">Vegetarian dishes</label>
+            <input type="checkbox" id="p5" value="Outdoor seating"><label for="p5">Outdoor seating</label>
           </div>
         </fieldset>
-        <div class="chk"><input type="checkbox" id="f-terms"><label for="f-terms">أوافق على شروط وأحكام برنامج نادي الواحة.</label></div>
-        <div class="chk"><input type="checkbox" id="f-priv"><label for="f-priv">أوافق على سياسة الخصوصية وعلى استخدام بياناتي لإرسال العروض والإشعارات.</label></div>
+        <div class="chk"><input type="checkbox" id="f-terms"><label for="f-terms">I agree to the Oasis Club program terms and conditions.</label></div>
+        <div class="chk"><input type="checkbox" id="f-priv"><label for="f-priv">I agree to the privacy policy and to my data being used to send offers and notifications.</label></div>
         <p class="err" id="f-err" role="alert"></p>
-        <button class="btn gold" type="submit">سجّل واحصل على الكوبون</button>
+        <button class="btn gold" type="submit">Sign up and get your coupon</button>
       </form>
       <aside class="perk" aria-live="polite">
-        <h3>كوبون الترحيب</h3>
-        <p id="perk-t">بعد التسجيل يظهر هنا كوبونك الخاص: خصم 15% على أول وجبة في سفرة النخيل.</p>
-        <div class="coupon" id="coupon" hidden><span class="note" style="color:#D6E3E0">رمز الكوبون</span><b id="coupon-code"></b></div>
-        <p class="note" style="color:#BFD2CF;margin-top:14px">الاستمارة هنا نموذج للمشروع. البيانات تُحفظ في متصفحك فقط ولا تُرسل لأي جهة.</p>
+        <h3>Welcome coupon</h3>
+        <p id="perk-t">After you sign up, your personal coupon appears here: 15% off your first meal at Palm Table.</p>
+        <div class="coupon" id="coupon" hidden><span class="note" style="color:#D6E3E0">Coupon code</span><b id="coupon-code"></b></div>
+        <p class="note" style="color:#BFD2CF;margin-top:14px">This form is a project demo. Your data is saved in your browser only and is never sent anywhere.</p>
       </aside>
     </div>
   </div>
@@ -328,47 +329,47 @@ fieldset{border:0;padding:0;margin:0 0 16px}
 </style>
 <section id="account">
   <div class="wrap">
-    <span class="eyebrow">خامسًا: التطبيق والموقع</span>
-    <h2 class="h2">حساب العضو</h2>
-    <p class="lead">هنا يتابع العضو نقاطه ومستواه، ويعرض رمز QR الخاص بعضويته، ويستبدل المكافآت، ويقرأ الإشعارات.</p>
-    <span class="tag sample" id="sample-flag">بيانات تجريبية لعضو افتراضي. سجّل من الاستمارة لتظهر بياناتك.</span>
+    <span class="eyebrow">Part 5: App and website</span>
+    <h2 class="h2">Member account</h2>
+    <p class="lead">Here a member follows their points and tier, shows their membership QR code, redeems rewards and reads notifications.</p>
+    <span class="tag sample" id="sample-flag">Demo data for a sample member. Sign up using the form to see your own data.</span>
     <div class="acct">
       <div class="side">
         <div id="myCard"></div>
         <div class="card">
-          <h3 style="font-size:22px;margin-bottom:10px">رمز العضوية</h3>
-          <div class="qrbox" id="qr" role="img" aria-label="رمز QR للعضوية"></div>
-          <p class="note" style="margin-top:10px">اعرض الرمز عند الاستقبال أو الكاشير لتسجيل نقاطك.</p>
+          <h3 style="font-size:22px;margin-bottom:10px">Membership code</h3>
+          <div class="qrbox" id="qr" role="img" aria-label="Membership QR code"></div>
+          <p class="note" style="margin-top:10px">Show the code at reception or the cashier to record your points.</p>
         </div>
       </div>
       <div class="main-col">
         <div class="card">
           <div class="pbal">
-            <div><span class="note">رصيد النقاط</span><div class="n" id="a-pts">0</div></div>
-            <div style="text-align:start"><span class="note">مستواك الحالي</span><div><span class="tier-pill silver" id="a-tier">فضي</span></div></div>
+            <div><span class="note">Points balance</span><div class="n" id="a-pts">0</div></div>
+            <div style="text-align:start"><span class="note">Your current tier</span><div><span class="tier-pill silver" id="a-tier">Silver</span></div></div>
           </div>
-          <div class="bar" role="progressbar" aria-label="التقدم نحو المستوى التالي" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="a-bar"><i style="width:0"></i></div>
+          <div class="bar" role="progressbar" aria-label="Progress to the next tier" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="a-bar"><i style="width:0"></i></div>
           <p class="note" id="a-next"></p>
           <div class="vip-box" id="vip-box"></div>
         </div>
 
         <div class="card">
-          <h3 style="font-size:24px">استبدل نقاطك</h3>
+          <h3 style="font-size:24px">Redeem your points</h3>
           <div class="rw" id="rewards"></div>
         </div>
 
         <div class="two-col">
-          <div class="card"><h3 style="font-size:22px">الإشعارات <span class="badge" id="n-badge">0</span></h3>
+          <div class="card"><h3 style="font-size:22px">Notifications <span class="badge" id="n-badge">0</span></h3>
             <ul class="list" id="notifs"></ul>
-            <button class="btn ghost" style="margin-top:12px;min-height:44px;padding:8px 16px" id="readAll" type="button">اعتبرها كلها مقروءة</button></div>
-          <div class="card"><h3 style="font-size:22px">سجل النقاط</h3>
+            <button class="btn ghost" style="margin-top:12px;min-height:44px;padding:8px 16px" id="readAll" type="button">Mark all as read</button></div>
+          <div class="card"><h3 style="font-size:22px">Points history</h3>
             <ul class="list" id="history"></ul></div>
         </div>
-        <div class="card"><h3 style="font-size:22px">كوبوناتي</h3>
+        <div class="card"><h3 style="font-size:22px">My coupons</h3>
           <ul class="list" id="coupons"></ul></div>
       </div>
     </div>
-    <p class="note" style="margin-top:16px"><button class="btn ghost" id="reset" type="button" style="min-height:40px;padding:6px 14px;font-size:15px">إعادة الحساب التجريبي</button></p>
+    <p class="note" style="margin-top:16px"><button class="btn ghost" id="reset" type="button" style="min-height:40px;padding:6px 14px;font-size:15px">Reset demo account</button></p>
   </div>
 </section>
 
@@ -385,37 +386,37 @@ fieldset{border:0;padding:0;margin:0 0 16px}
 </style>
 <section id="book">
   <div class="wrap">
-    <span class="eyebrow">حجز مباشر</span>
-    <h2 class="h2">احجز غرفة أو طاولة وكسب نقاطًا</h2>
-    <p class="lead">الحجز من الموقع مباشرة يعطيك خصم مستواك ونقاطه، بدون وسيط. تُضاف النقاط لحسابك في الأعلى فور التأكيد.</p>
+    <span class="eyebrow">Direct booking</span>
+    <h2 class="h2">Book a room or a table and earn points</h2>
+    <p class="lead">Booking directly on the site gives you your tier discount and points, with no middleman. Points are added to your account above as soon as you confirm.</p>
     <div class="bk">
       <div class="card">
-        <div class="tabs" role="tablist" aria-label="نوع الحجز">
-          <button role="tab" id="tab-room" aria-selected="true" aria-controls="pane-room" type="button">غرفة</button>
-          <button role="tab" id="tab-table" aria-selected="false" aria-controls="pane-table" type="button">طاولة</button>
+        <div class="tabs" role="tablist" aria-label="Booking type">
+          <button role="tab" id="tab-room" aria-selected="true" aria-controls="pane-room" type="button">Room</button>
+          <button role="tab" id="tab-table" aria-selected="false" aria-controls="pane-table" type="button">Table</button>
         </div>
         <div id="pane-room" role="tabpanel" aria-labelledby="tab-room">
-          <div class="fld"><label for="r-type">نوع الغرفة</label>
-            <select id="r-type"><option value="120">غرفة قياسية · 120 دولار لليلة</option><option value="170">غرفة ديلوكس · 170 دولار لليلة</option><option value="260">جناح · 260 دولار لليلة</option></select></div>
+          <div class="fld"><label for="r-type">Room type</label>
+            <select id="r-type"><option value="120">Standard room · $120 per night</option><option value="170">Deluxe room · $170 per night</option><option value="260">Suite · $260 per night</option></select></div>
           <div class="two">
-            <div class="fld"><label for="r-date">تاريخ الوصول</label><input type="date" id="r-date"></div>
-            <div class="fld"><label for="r-n">عدد الليالي</label><select id="r-n"></select></div>
+            <div class="fld"><label for="r-date">Arrival date</label><input type="date" id="r-date"></div>
+            <div class="fld"><label for="r-n">Number of nights</label><select id="r-n"></select></div>
           </div>
-          <button class="btn gold" id="r-go" type="button">أكّد حجز الغرفة</button>
+          <button class="btn gold" id="r-go" type="button">Confirm room booking</button>
         </div>
         <div id="pane-table" role="tabpanel" aria-labelledby="tab-table" hidden>
           <div class="two">
-            <div class="fld"><label for="t-date">التاريخ</label><input type="date" id="t-date"></div>
-            <div class="fld"><label for="t-time">الوقت</label><select id="t-time"><option>1:00 ظهرًا</option><option>3:00 عصرًا</option><option>7:00 مساءً</option><option selected>9:00 مساءً</option></select></div>
+            <div class="fld"><label for="t-date">Date</label><input type="date" id="t-date"></div>
+            <div class="fld"><label for="t-time">Time</label><select id="t-time"><option>1:00 PM</option><option>3:00 PM</option><option>7:00 PM</option><option selected>9:00 PM</option></select></div>
           </div>
-          <div class="fld"><label for="t-n">عدد الأشخاص</label><select id="t-n"></select></div>
-          <button class="btn gold" id="t-go" type="button">أكّد حجز الطاولة</button>
+          <div class="fld"><label for="t-n">Number of guests</label><select id="t-n"></select></div>
+          <button class="btn gold" id="t-go" type="button">Confirm table booking</button>
         </div>
         <p class="ok" id="bk-ok" role="status" hidden></p>
       </div>
       <div class="card sum" id="sum" aria-live="polite"></div>
     </div>
-    <div class="card" style="margin-top:18px"><h3 style="font-size:22px">حجوزاتك</h3><ul class="list" id="bookings"></ul></div>
+    <div class="card" style="margin-top:18px"><h3 style="font-size:22px">Your bookings</h3><ul class="list" id="bookings"></ul></div>
   </div>
 </section>
 
@@ -430,43 +431,44 @@ footer{background:var(--brand);color:#D6E3E0;padding-block:32px;font-size:16px}
 </style>
 <section id="benefits">
   <div class="wrap">
-    <span class="eyebrow">رابعًا: المزايا</span>
-    <h2 class="h2">ميزة للضيف وميزة للمنشأة</h2>
+    <span class="eyebrow">Part 4: Benefits</span>
+    <h2 class="h2">A benefit for the guest and a benefit for the business</h2>
     <div class="bn">
-      <div class="card"><h3>للضيف</h3>
+      <div class="card"><h3>For the guest</h3>
         <ul>
-          <li>ترقية مجانية للغرفة حسب التوفر للأعضاء الذهبيين والبلاتينيين.</li>
-          <li>تأخير موعد المغادرة حتى 2 ظهرًا أو 4 عصرًا حسب المستوى.</li>
-          <li>خصومات على الحجز المباشر وعلى الوجبات في المطعم.</li>
-          <li>نقاط تتحول إلى مشروبات وعشاء وليالٍ مجانية.</li>
+          <li>Direct-booking discounts of 10%, 20% or 30% depending on your tier.</li>
+          <li>Free room upgrade when available for Gold and Platinum members.</li>
+          <li>Late checkout until 2 PM or 4 PM depending on the tier.</li>
+          <li>Points on every stay and meal that turn into drinks, dinners and free nights.</li>
+          <li>A guaranteed table at the restaurant for Platinum members.</li>
         </ul></div>
-      <div class="card biz"><h3>للمنشأة</h3>
+      <div class="card biz"><h3>For the business</h3>
         <ul>
-          <li>زيادة الحجوزات المباشرة وتقليل الاعتماد على منصات الحجز الوسيطة.</li>
-          <li>عودة العملاء للإقامة والأكل مرة أخرى بدافع النقاط والمستوى.</li>
-          <li>بيانات تفضيلات الضيوف لتخصيص الخدمة والعروض.</li>
-          <li>مؤشرات للمتابعة: نسبة الحجز المباشر، ومعدل عودة الأعضاء، ومتوسط إنفاق العضو.</li>
+          <li>More direct bookings and less reliance on third-party booking platforms.</li>
+          <li>Guests who return to stay and dine again, motivated by points and tier.</li>
+          <li>Guest preference data to personalize service and offers.</li>
+          <li>Indicators to track: direct booking share, member return rate, and average spend per member.</li>
         </ul></div>
     </div>
   </div>
 </section>
 </main>
 
-<footer><div class="wrap">نادي الواحة هو نموذج ويب لمشروع جماعي في مادة إدارة الضيافة. فندق الواحة الذهبية ومطعم سفرة النخيل والأرقام المعروضة مثال تصميمي، ولا تمثل منشأة حقيقية.</div></footer>
+<footer><div class="wrap">Oasis Club is a web prototype for a group project in a Hospitality Management course. Golden Oasis Hotel, Palm Table Restaurant and the numbers shown are a design example and do not represent a real business.</div></footer>
 <div id="toast" role="status" aria-live="polite" style="position:fixed;inset-inline:16px;bottom:18px;max-width:480px;margin-inline:auto;background:#12262B;color:#F4F1E8;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);display:none;z-index:50;text-align:center"></div>
 
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onload="window.dispatchEvent(new Event('qrready'))"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)};
-var TIERS=[{k:'silver',n:'فضي',min:0,mult:1,disc:3},{k:'gold',n:'ذهبي',min:5000,mult:1.25,disc:8},{k:'platinum',n:'بلاتيني',min:15000,mult:1.5,disc:12}];
-var REWARDS=[{n:'مشروب ترحيبي في سفرة النخيل',c:500},{n:'تأخير المغادرة حتى 4 عصرًا',c:1500},{n:'ترقية مجانية للغرفة',c:3000},{n:'عشاء لشخصين',c:6000}];
-var KEY='oasis-club-v1';
+var TIERS=[{k:'silver',n:'Silver',min:0,mult:1,disc:10},{k:'gold',n:'Gold',min:5000,mult:1.25,disc:20},{k:'platinum',n:'Platinum',min:15000,mult:1.5,disc:30}];
+var REWARDS=[{n:'Welcome drink at Palm Table',c:500},{n:'Late checkout until 4 PM',c:1500},{n:'Free room upgrade',c:3000},{n:'Dinner for two',c:6000}];
+var KEY='oasis-club-en-v1';
 var fmt=function(n){return Math.round(n).toLocaleString('en-US')};
-function sample(){return{signed:false,name:'عميل تجريبي',id:'204871',points:3650,lifetime:3650,vip:false,
+function sample(){return{signed:false,name:'Demo Guest',id:'204871',points:3650,lifetime:3650,vip:false,
  coupons:[],bookings:[],
- notifs:[{t:'أهلًا بك في نادي الواحة',d:'ابدأ بجمع النقاط من أول إقامة أو وجبة.',u:true},{t:'عرض نهاية الأسبوع',d:'احجز مباشرة من الموقع واحصل على خصم مستواك.',u:true},{t:'تم تحديث رصيدك',d:'أُضيفت 850 نقطة من عشاء في سفرة النخيل.',u:false}],
- history:[{t:'عشاء في سفرة النخيل',p:850,w:'قبل أسبوعين'},{t:'إقامة ليلتين في جناح',p:2800,w:'قبل 3 أسابيع'}]}}
+ notifs:[{t:'Welcome to Oasis Club',d:'Start collecting points from your first stay or meal.',u:true},{t:'Weekend offer',d:'Book directly on the site and get your tier discount.',u:true},{t:'Your balance was updated',d:'850 points were added from a dinner at Palm Table.',u:false}],
+ history:[{t:'Dinner at Palm Table',p:850,w:'2 weeks ago'},{t:'2-night suite stay',p:2800,w:'3 weeks ago'}]}}
 var S;
 try{var raw=localStorage.getItem(KEY);S=raw?JSON.parse(raw):null}catch(e){S=null}
 if(!S||typeof S.points!=='number')S=sample();
@@ -475,7 +477,7 @@ function tier(){var t=TIERS[0];TIERS.forEach(function(x){if(S.lifetime>=x.min)t=
 var toastT;
 function toast(m){var el=$('#toast');el.textContent=m;el.style.display='block';clearTimeout(toastT);toastT=setTimeout(function(){el.style.display='none'},3200)}
 function addNotif(t,d){S.notifs.unshift({t:t,d:d,u:true})}
-function addPts(p,why){S.points+=p;S.lifetime+=p;S.history.unshift({t:why,p:p,w:'اليوم'})}
+function addPts(p,why){S.points+=p;S.lifetime+=p;S.history.unshift({t:why,p:p,w:'Today'})}
 function li(html){var l=document.createElement('li');l.innerHTML=html;return l}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
@@ -485,12 +487,12 @@ document.querySelectorAll('[data-go]').forEach(function(a){a.addEventListener('c
 /* calculator */
 function calc(){
  var r=+$('#c-room').value,f=+$('#c-food').value,ti=+document.querySelector('input[name=c-tier]:checked').value,t=TIERS[ti];
- $('#c-room-v').textContent=fmt(r)+' دولار';$('#c-food-v').textContent=fmt(f)+' دولار';
+ $('#c-room-v').textContent='$'+fmt(r);$('#c-food-v').textContent='$'+fmt(f);
  var p=(r+f)*10*t.mult;
  $('#c-pts').textContent=fmt(p);
- $('#c-val').textContent='تساوي '+fmt(p/100)+' دولار في المكافآت';
+ $('#c-val').textContent='Worth $'+fmt(p/100)+' in rewards';
  var nx=TIERS[ti+1];
- $('#c-next').textContent=nx?('تحتاج '+fmt(Math.max(0,nx.min-p))+' نقطة إضافية للوصول إلى المستوى '+nx.n+' من هذه الزيارة وحدها.'):'أنت في أعلى مستوى.';
+ $('#c-next').textContent=nx?('You need '+fmt(Math.max(0,nx.min-p))+' more points to reach '+nx.n+' from this visit alone.'):'You are at the top tier.';
 }
 ['#c-room','#c-food'].forEach(function(s){$(s).addEventListener('input',calc)});
 document.querySelectorAll('input[name=c-tier]').forEach(function(i){i.addEventListener('change',calc)});
@@ -499,14 +501,14 @@ calc();
 /* member card */
 function cardHTML(t){
  var nm=esc(S.name),no='OW-'+S.id;
- var mid=t.k==='silver'?'<div class="barcode" role="img" aria-label="باركود"></div>':'<div class="chip"></div><svg class="rfid" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 30c4-4 4-12 0-16"/><path d="M20 35c7-7 7-21 0-28"/><path d="M28 40c10-10 10-30 0-40" transform="translate(0 2)"/></svg>';
- var how=t.k==='silver'?'مسح باركود':(t.k==='gold'?'RFID أو شريط مغناطيسي':'RFID');
- return '<div class="vcard '+t.k+'" style="margin-inline:auto"><div class="head"><span>نادي الواحة</span><span>'+t.n+'</span></div><div class="mid">'+mid+'</div><div class="foot"><div><div class="nm">'+nm+'</div><div class="no">'+no+'</div></div><span class="how">'+how+'</span></div></div>';
+ var mid=t.k==='silver'?'<div class="barcode" role="img" aria-label="Barcode"></div>':'<div class="chip"></div><svg class="rfid" viewBox="0 0 44 44" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 30c4-4 4-12 0-16"/><path d="M20 35c7-7 7-21 0-28"/><path d="M28 40c10-10 10-30 0-40" transform="translate(0 2)"/></svg>';
+ var how=t.k==='silver'?'Barcode scan':(t.k==='gold'?'RFID or magnetic stripe':'RFID');
+ return '<div class="vcard '+t.k+'" style="margin-inline:auto"><div class="head"><span>Oasis Club</span><span>'+t.n+'</span></div><div class="mid">'+mid+'</div><div class="foot"><div><div class="nm">'+nm+'</div><div class="no">'+no+'</div></div><span class="how">'+how+'</span></div></div>';
 }
 function renderQR(t){
  var el=$('#qr');el.innerHTML='';
  try{new QRCode(el,{text:'OASIS-'+S.id+'-'+t.k,width:168,height:168,colorDark:'#0E3B43',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}
- catch(e){el.innerHTML='<span class="note" style="color:#333">تعذر عرض الرمز الآن.</span>'}
+ catch(e){el.innerHTML='<span class="note" style="color:#333">Could not display the code right now.</span>'}
 }
 window.addEventListener('qrready',function(){try{render()}catch(e){}});
 
@@ -518,61 +520,61 @@ function render(){
  $('#a-pts').textContent=fmt(S.points);
  var tp=$('#a-tier');tp.textContent=t.n;tp.className='tier-pill '+t.k;
  var idx=TIERS.indexOf(t),nx=TIERS[idx+1],start=(S.vip&&S.lifetime<t.min)?0:t.min;
- var pct=100,msg='وصلت إلى أعلى مستوى، ألف مبروك.';
- if(nx){pct=Math.max(0,Math.min(100,(S.lifetime-start)/(nx.min-start)*100));msg='باقي '+fmt(nx.min-S.lifetime)+' نقطة على المستوى '+nx.n+'. مضاعف نقاطك الآن ×'+t.mult+' وخصم حجزك '+t.disc+'%.'}
- else msg+=' مضاعف نقاطك ×'+t.mult+' وخصم حجزك '+t.disc+'%.';
+ var pct=100,msg='You have reached the top tier. Congratulations.';
+ if(nx){pct=Math.max(0,Math.min(100,(S.lifetime-start)/(nx.min-start)*100));msg=fmt(nx.min-S.lifetime)+' points left to reach '+nx.n+'. Your points multiplier is now ×'+t.mult+' and your booking discount is '+t.disc+'%.'}
+ else msg+=' Your points multiplier is ×'+t.mult+' and your booking discount is '+t.disc+'%.';
  var bar=$('#a-bar');bar.setAttribute('aria-valuenow',Math.round(pct));bar.firstElementChild.style.width=pct+'%';
  $('#a-next').textContent=msg;
  var vb=$('#vip-box');
- if(S.vip)vb.innerHTML='<span><b>عضوية VIP فعّالة.</b> مستواك لا ينزل عن الذهبي.</span>';
- else if(t.k==='silver')vb.innerHTML='<span>تريد المستوى الذهبي الآن؟ اشترك في VIP بـ 99 دولار سنويًا.</span><button class="btn gold" id="vipBtn" type="button">اشترك في VIP</button>';
+ if(S.vip)vb.innerHTML='<span><b>VIP membership is active.</b> Your tier never drops below Gold.</span>';
+ else if(t.k==='silver')vb.innerHTML='<span>Want Gold now? Join VIP for $99 a year and save 20% on every direct booking instead of 10%.</span><button class="btn gold" id="vipBtn" type="button">Join VIP</button>';
  else vb.innerHTML='';
- var vbtn=$('#vipBtn');if(vbtn)vbtn.addEventListener('click',function(){S.vip=true;addNotif('تم تفعيل عضوية VIP','مستواك الآن ذهبي. تمتع بمزايا التأخير والترقية.');save();render();toast('تم تفعيل VIP وانتقلت للمستوى الذهبي')});
+ var vbtn=$('#vipBtn');if(vbtn)vbtn.addEventListener('click',function(){S.vip=true;addNotif('VIP membership activated','Your tier is now Gold. Enjoy the late checkout and upgrade perks.');save();render();toast('VIP activated. You are now Gold')});
  $('#sample-flag').hidden=S.signed;
  /* rewards */
  var rw=$('#rewards');rw.innerHTML='';
  REWARDS.forEach(function(r,i){var d=document.createElement('div');d.className='it';var can=S.points>=r.c;
-  d.innerHTML='<div><b>'+r.n+'</b><div class="c">'+fmt(r.c)+' نقطة</div></div>';
-  var b=document.createElement('button');b.className='btn '+(can?'gold':'ghost');b.type='button';b.textContent=can?'استبدل':'ينقصك '+fmt(r.c-S.points)+' نقطة';b.disabled=!can;
-  b.addEventListener('click',function(){if(S.points<r.c)return;S.points-=r.c;S.history.unshift({t:'استبدال: '+r.n,p:-r.c,w:'اليوم'});addNotif('تم الاستبدال',r.n+'. أظهر رمز عضويتك عند الاستلام.');save();render();toast('تم استبدال: '+r.n)});
+  d.innerHTML='<div><b>'+r.n+'</b><div class="c">'+fmt(r.c)+' points</div></div>';
+  var b=document.createElement('button');b.className='btn '+(can?'gold':'ghost');b.type='button';b.textContent=can?'Redeem':'Need '+fmt(r.c-S.points)+' more points';b.disabled=!can;
+  b.addEventListener('click',function(){if(S.points<r.c)return;S.points-=r.c;S.history.unshift({t:'Redeemed: '+r.n,p:-r.c,w:'Today'});addNotif('Reward redeemed',r.n+'. Show your membership code when you collect it.');save();render();toast('Redeemed: '+r.n)});
   d.appendChild(b);rw.appendChild(d)});
  /* notifications */
  var nl=$('#notifs');nl.innerHTML='';var unread=0;
- S.notifs.slice(0,6).forEach(function(n,i){if(n.u)unread++;var l=document.createElement('li');if(n.u)l.className='unread';var b=document.createElement('button');b.type='button';b.className='nt';b.setAttribute('aria-label',(n.u?'غير مقروء: ':'')+n.t);b.innerHTML='<b>'+esc(n.t)+'</b><div class="note">'+esc(n.d)+'</div>';b.addEventListener('click',function(){n.u=false;save();render()});l.appendChild(b);nl.appendChild(l)});
+ S.notifs.slice(0,6).forEach(function(n,i){if(n.u)unread++;var l=document.createElement('li');if(n.u)l.className='unread';var b=document.createElement('button');b.type='button';b.className='nt';b.setAttribute('aria-label',(n.u?'Unread: ':'')+n.t);b.innerHTML='<b>'+esc(n.t)+'</b><div class="note">'+esc(n.d)+'</div>';b.addEventListener('click',function(){n.u=false;save();render()});l.appendChild(b);nl.appendChild(l)});
  $('#n-badge').textContent=unread;
  /* history */
  var hl=$('#history');hl.innerHTML='';
  S.history.slice(0,6).forEach(function(h){hl.appendChild(li('<span><b>'+esc(h.t)+'</b><div class="note">'+esc(h.w)+'</div></span><span class="'+(h.p>=0?'plus':'minus')+'">'+(h.p>=0?'+':'−')+fmt(Math.abs(h.p))+'</span>'))});
  /* coupons */
  var cl=$('#coupons');cl.innerHTML='';
- if(!S.coupons.length)cl.appendChild(li('<span class="note">لا توجد كوبونات بعد. تظهر هنا كوبونات الترحيب والعروض.</span>'));
+ if(!S.coupons.length)cl.appendChild(li('<span class="note">No coupons yet. Welcome coupons and offers appear here.</span>'));
  S.coupons.forEach(function(c){cl.appendChild(li('<span><b>'+esc(c.t)+'</b><div class="note">'+esc(c.d)+'</div></span><b style="direction:ltr">'+esc(c.code)+'</b>'))});
  /* bookings */
  var bl=$('#bookings');bl.innerHTML='';
- if(!S.bookings.length)bl.appendChild(li('<span class="note">لا توجد حجوزات بعد. أكّد حجزًا من النموذج أعلاه وسيظهر هنا.</span>'));
+ if(!S.bookings.length)bl.appendChild(li('<span class="note">No bookings yet. Confirm a booking using the form above and it will appear here.</span>'));
  S.bookings.forEach(function(b){bl.appendChild(li('<span><b>'+esc(b.t)+'</b><div class="note">'+esc(b.d)+'</div></span>'+(b.p?'<span class="plus">+'+fmt(b.p)+'</span>':'')))});
  sum();
 }
 $('#readAll').addEventListener('click',function(){S.notifs.forEach(function(n){n.u=false});save();render()});
-$('#reset').addEventListener('click',function(){S=sample();save();render();var j=$('#joinForm');j.reset();$('#coupon').hidden=true;$('#perk-t').textContent='بعد التسجيل يظهر هنا كوبونك الخاص: خصم 15% على أول وجبة في سفرة النخيل.';toast('عاد الحساب التجريبي')});
+$('#reset').addEventListener('click',function(){S=sample();save();render();var j=$('#joinForm');j.reset();$('#coupon').hidden=true;$('#perk-t').textContent='After you sign up, your personal coupon appears here: 15% off your first meal at Palm Table.';toast('Demo account restored')});
 
 /* signup */
 $('#joinForm').addEventListener('submit',function(e){
  e.preventDefault();
  var n=$('#f-name').value.trim(),p=$('#f-phone').value.trim(),m=$('#f-mail').value.trim(),er=$('#f-err');
- if(n.length<3){er.textContent='اكتب اسمك الكامل (3 أحرف على الأقل).';$('#f-name').focus();return}
- if(p.replace(/\D/g,'').length<8){er.textContent='رقم الهاتف لازم يكون 8 أرقام على الأقل.';$('#f-phone').focus();return}
- if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){er.textContent='اكتب بريدًا إلكترونيًا صحيحًا مثل name@example.com.';$('#f-mail').focus();return}
- if(!$('#f-terms').checked||!$('#f-priv').checked){er.textContent='لازم توافق على الشروط وسياسة الخصوصية لإكمال التسجيل.';return}
+ if(n.length<3){er.textContent='Enter your full name (at least 3 characters).';$('#f-name').focus();return}
+ if(p.replace(/\D/g,'').length<8){er.textContent='The phone number must have at least 8 digits.';$('#f-phone').focus();return}
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m)){er.textContent='Enter a valid email address such as name@example.com.';$('#f-mail').focus();return}
+ if(!$('#f-terms').checked||!$('#f-priv').checked){er.textContent='You must accept the terms and the privacy policy to complete sign-up.';return}
  er.textContent='';
  var code='OASIS-'+Math.random().toString(36).slice(2,6).toUpperCase();
  var id=String(Math.floor(100000+Math.random()*900000));
  S={signed:true,name:n,id:id,points:0,lifetime:0,vip:false,bookings:[],
-  coupons:[{t:'خصم 15% على أول وجبة',d:'صالح في سفرة النخيل لمدة 30 يومًا من التسجيل.',code:code}],
-  notifs:[{t:'أهلًا '+n,d:'تم تسجيلك في نادي الواحة. كوبون الترحيب في حسابك.',u:true}],history:[]};
+  coupons:[{t:'15% off your first meal',d:'Valid at Palm Table for 30 days from sign-up.',code:code}],
+  notifs:[{t:'Welcome, '+n,d:'You are signed up for Oasis Club. Your welcome coupon is in your account.',u:true}],history:[]};
  $('#coupon-code').textContent=code;$('#coupon').hidden=false;
- $('#perk-t').textContent='تم تسجيلك بنجاح. استخدم هذا الكوبون للحصول على خصم 15% على أول وجبة في سفرة النخيل.';
- save();render();toast('تم التسجيل. حسابك جاهز في قسم حسابي');
+ $('#perk-t').textContent='You are signed up. Use this coupon to get 15% off your first meal at Palm Table.';
+ save();render();toast('Signed up. Your account is ready in My account');
 });
 
 /* booking */
@@ -581,9 +583,9 @@ function setTab(m){mode=m;$('#tab-room').setAttribute('aria-selected',m==='room'
 $('#tab-room').addEventListener('click',function(){setTab('room')});
 $('#tab-table').addEventListener('click',function(){setTab('table')});
 var rn=$('#r-n'),tn=$('#t-n');
-for(var i=1;i<=7;i++)rn.insertAdjacentHTML('beforeend','<option value="'+i+'">'+i+(i===1?' ليلة':(i<=2||i>10?' ليلتان':' ليالٍ'))+'</option>');
-rn.options[1].text='2 ليلتان';rn.value='2';
-for(var j=1;j<=10;j++)tn.insertAdjacentHTML('beforeend','<option value="'+j+'">'+j+(j===1?' شخص':' أشخاص')+'</option>');
+for(var i=1;i<=7;i++)rn.insertAdjacentHTML('beforeend','<option value="'+i+'">'+i+(i===1?' night':' nights')+'</option>');
+rn.value='2';
+for(var j=1;j<=10;j++)tn.insertAdjacentHTML('beforeend','<option value="'+j+'">'+j+(j===1?' guest':' guests')+'</option>');
 tn.value='2';
 function iso(d){var z=new Date(d.getTime()-d.getTimezoneOffset()*60000);return z.toISOString().slice(0,10)}
 var d0=new Date();d0.setDate(d0.getDate()+7);$('#r-date').value=iso(d0);$('#r-date').min=iso(new Date());
@@ -592,25 +594,25 @@ function roomCalc(){var price=+$('#r-type').value,n=+$('#r-n').value,t=tier(),gr
 function sum(){
  var el=$('#sum'),t=tier();
  if(mode==='room'){var c=roomCalc();
-  el.innerHTML='<h3 style="font-size:22px">ملخص الحجز</h3><div class="ln"><span>'+c.n+' × '+fmt(c.price)+' دولار</span><b>'+fmt(c.gross)+' دولار</b></div><div class="ln"><span>خصم المستوى '+t.n+' ('+t.disc+'%)</span><b>−'+fmt(c.off)+' دولار</b></div><div class="ln"><span>الإجمالي</span><span class="tot">'+fmt(c.tot)+' دولار</span></div><div class="ln" style="border:0"><span>نقاط ستكسبها (×'+t.mult+')</span><b class="plus">+'+fmt(c.pts)+'</b></div>';
+  el.innerHTML='<h3 style="font-size:22px">Booking summary</h3><div class="ln"><span>'+c.n+' × $'+fmt(c.price)+'</span><b>$'+fmt(c.gross)+'</b></div><div class="ln"><span>'+t.n+' tier discount ('+t.disc+'%)</span><b>−$'+fmt(c.off)+'</b></div><div class="ln"><span>Total</span><span class="tot">$'+fmt(c.tot)+'</span></div><div class="ln"><span>You save</span><b class="plus">$'+fmt(c.off)+' ('+t.disc+'% off)</b></div><div class="ln" style="border:0"><span>Points you will earn (×'+t.mult+')</span><b class="plus">+'+fmt(c.pts)+'</b></div>';
  }else{
-  el.innerHTML='<h3 style="font-size:22px">ملخص الحجز</h3><div class="ln"><span>سفرة النخيل</span><b>'+esc($('#t-time').value)+'</b></div><div class="ln"><span>عدد الأشخاص</span><b>'+$('#t-n').value+'</b></div><div class="ln" style="border:0"><span>'+(t.k==='platinum'?'طاولتك مضمونة كعضو بلاتيني.':'الحجز مجاني، والنقاط تُحسب بعد دفع الفاتورة في المطعم.')+'</span></div>';
+  el.innerHTML='<h3 style="font-size:22px">Booking summary</h3><div class="ln"><span>Palm Table</span><b>'+esc($('#t-time').value)+'</b></div><div class="ln"><span>Number of guests</span><b>'+$('#t-n').value+'</b></div><div class="ln" style="border:0"><span>'+(t.k==='platinum'?'Your table is guaranteed as a Platinum member.':'Booking is free, and points are added after you pay the bill at the restaurant.')+'</span></div>';
  }
 }
 ['#r-type','#r-n','#r-date','#t-time','#t-n','#t-date'].forEach(function(s){$(s).addEventListener('change',sum)});
 function ok(m){var o=$('#bk-ok');o.textContent=m;o.hidden=false}
 $('#r-go').addEventListener('click',function(){
  var c=roomCalc(),typ=$('#r-type').selectedOptions[0].text.split(' ·')[0];
- S.bookings.unshift({t:typ+' · '+c.n+(c.n===1?' ليلة':' ليالٍ'),d:'وصول '+$('#r-date').value+' · '+fmt(c.tot)+' دولار',p:c.pts});
- addPts(c.pts,'حجز مباشر: '+typ);addNotif('تم تأكيد حجز الغرفة','كسبت '+fmt(c.pts)+' نقطة من الحجز المباشر.');
+ S.bookings.unshift({t:typ+' · '+c.n+(c.n===1?' night':' nights'),d:'Arrival '+$('#r-date').value+' · $'+fmt(c.tot),p:c.pts});
+ addPts(c.pts,'Direct booking: '+typ);addNotif('Room booking confirmed','You saved $'+fmt(c.off)+' and earned '+fmt(c.pts)+' points from this direct booking.');
  var before=S.lifetime-c.pts,tb=tier();save();render();
- ok('تم تأكيد حجزك. أضفنا '+fmt(c.pts)+' نقطة إلى رصيدك.');toast('تم الحجز وإضافة '+fmt(c.pts)+' نقطة')});
+ ok('Your booking is confirmed. You saved $'+fmt(c.off)+' and we added '+fmt(c.pts)+' points to your balance.');toast('Booked. You saved $'+fmt(c.off)+' and earned '+fmt(c.pts)+' points')});
 $('#t-go').addEventListener('click',function(){
- S.bookings.unshift({t:'طاولة في سفرة النخيل · '+$('#t-n').value+' أشخاص',d:$('#t-date').value+' · '+$('#t-time').value,p:0});
- addNotif('تم تأكيد حجز الطاولة','موعدك '+$('#t-date').value+' الساعة '+$('#t-time').value+'.');
- save();render();ok('تم تأكيد حجز الطاولة. سنرسل لك تذكيرًا قبل الموعد.');toast('تم حجز الطاولة')});
+ S.bookings.unshift({t:'Table at Palm Table · '+$('#t-n').value+(+$('#t-n').value===1?' guest':' guests'),d:$('#t-date').value+' · '+$('#t-time').value,p:0});
+ addNotif('Table booking confirmed','Your table is on '+$('#t-date').value+' at '+$('#t-time').value+'.');
+ save();render();ok('Your table booking is confirmed. We will send you a reminder before your booking.');toast('Table booked')});
 
-if(S.signed){$('#coupon').hidden=false;if(S.coupons[0])$('#coupon-code').textContent=S.coupons[0].code;$('#perk-t').textContent='تم تسجيلك بنجاح. استخدم هذا الكوبون للحصول على خصم 15% على أول وجبة في سفرة النخيل.'}
+if(S.signed){$('#coupon').hidden=false;if(S.coupons[0])$('#coupon-code').textContent=S.coupons[0].code;$('#perk-t').textContent='You are signed up. Use this coupon to get 15% off your first meal at Palm Table.'}
 render();
 })();
 </script>
