@@ -7,7 +7,8 @@
 <meta name="claude:search" content="موقع تجريبي لبرنامج ولاء فندق ومطعم خياليين باسم نادي الواحة. فيه مستويات عضوية وحاسبة نقاط واستمارة تسجيل وبطاقات ولاء وحساب عضو برمز QR واستبدال مكافآت وحجز غرفة أو طاولة. التصميم بألوان أزرق مخضر داكن وذهبي نحاسي، ويعمل كنموذج ويب لمشروع جامعي في إدارة الضيافة.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Reem+Kufi:wght@500..700&display=swap">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Reem+Kufi:wght@500..700&display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Reem+Kufi:wght@500..700&display=swap"></noscript>
 <style>
 /* التصميم: أزرق مخضر داكن + ذهبي نحاسي، صفحة واحدة بأقسام متتالية وبطاقات عضوية كأجسام حقيقية */
 :root{
@@ -454,7 +455,7 @@ footer{background:var(--brand);color:#D6E3E0;padding-block:32px;font-size:16px}
 <footer><div class="wrap">نادي الواحة هو نموذج ويب لمشروع جماعي في مادة إدارة الضيافة. فندق الواحة الذهبية ومطعم سفرة النخيل والأرقام المعروضة مثال تصميمي، ولا تمثل منشأة حقيقية.</div></footer>
 <div id="toast" role="status" aria-live="polite" style="position:fixed;inset-inline:16px;bottom:18px;max-width:480px;margin-inline:auto;background:#12262B;color:#F4F1E8;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.35);display:none;z-index:50;text-align:center"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" onload="window.dispatchEvent(new Event('qrready'))"></script>
 <script>
 (function(){
 var $=function(s){return document.querySelector(s)};
@@ -507,6 +508,7 @@ function renderQR(t){
  try{new QRCode(el,{text:'OASIS-'+S.id+'-'+t.k,width:168,height:168,colorDark:'#0E3B43',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}
  catch(e){el.innerHTML='<span class="note" style="color:#333">تعذر عرض الرمز الآن.</span>'}
 }
+window.addEventListener('qrready',function(){try{render()}catch(e){}});
 
 /* account */
 function render(){
