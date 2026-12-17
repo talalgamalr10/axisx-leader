@@ -65,6 +65,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:var(--
   <div class="wrap">
     <a class="logo" href="#top"><i></i>Oasis Club</a>
     <nav aria-label="Site sections">
+      <a href="#hotel" data-go="hotel">Hotel</a>
       <a href="#program" data-go="program">Program</a>
       <a href="#cards" data-go="cards">Cards</a>
       <a href="#join" data-go="join">Sign up</a>
@@ -76,7 +77,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:var(--
 </header>
 
 <style>
-.hero{background:var(--brand);color:var(--onbrand);padding-block:56px 64px}
+.hero{background:linear-gradient(90deg,rgba(10,42,48,.94) 0%,rgba(10,42,48,.76) 46%,rgba(10,42,48,.3) 100%),url(img/cover.jpg) center 38%/cover no-repeat,var(--brand);color:var(--onbrand);padding-block:84px 92px}
 .hero .wrap{display:grid;grid-template-columns:1.3fr 1fr;gap:36px;align-items:center}
 .hero h1{font-size:clamp(40px,7vw,72px);color:var(--onbrand)}
 .hero .sub{font-size:20px;max-width:46ch;margin-block:14px 24px;color:#D6E3E0}
@@ -87,7 +88,7 @@ header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:var(--
 .fact b{font-family:var(--font-display);font-size:38px;color:var(--goldfill);min-width:3ch;font-variant-numeric:tabular-nums}
 .fact span{color:#D6E3E0}
 .demo-flag{margin-top:22px;font-size:15px;color:#BFD2CF}
-@media (max-width:800px){.hero .wrap{grid-template-columns:1fr}}
+@media (max-width:800px){.hero .wrap{grid-template-columns:1fr}.hero{background:linear-gradient(180deg,rgba(10,42,48,.9),rgba(10,42,48,.78)),url(img/cover.jpg) center/cover no-repeat,var(--brand);padding-block:56px 60px}}
 </style>
 <main id="top">
 <div class="hero">
@@ -132,6 +133,31 @@ header.top{position:sticky;top:0;z-index:20;background:var(--brand);color:var(--
 .vip-box{margin-top:16px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 @media (max-width:860px){.types,.calc{grid-template-columns:1fr}}
 </style>
+<style>
+.gal{display:grid;grid-template-columns:1.5fr 1fr;grid-template-rows:260px 260px;gap:14px;margin-top:26px}
+.gal figure{margin:0;position:relative;overflow:hidden;border-radius:16px;background:var(--soft)}
+.gal figure.big{grid-row:span 2}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s}
+.gal figure:hover img{transform:scale(1.04)}
+.gal figcaption{position:absolute;inset-inline:0;bottom:0;padding:42px 18px 16px;color:#F4F1E8;background:linear-gradient(transparent,rgba(10,42,48,.88))}
+.gal figcaption b{display:block;font-family:var(--font-display);font-size:22px;font-weight:600}
+.gal figcaption span{font-size:15px;opacity:.92}
+@media (max-width:760px){.gal{grid-template-columns:1fr;grid-template-rows:none}.gal figure,.gal figure.big{grid-row:auto;height:250px}}
+@media (prefers-reduced-motion:reduce){.gal img{transition:none}}
+</style>
+<section id="hotel">
+  <div class="wrap">
+    <span class="eyebrow">The hotel</span>
+    <h2 class="h2">A boutique oasis at the edge of the desert</h2>
+    <p class="lead">Golden Oasis Hotel sits beside a spring-fed palm grove in the fictional town of Wadi Noor, with 96 rooms around a courtyard fountain, Palm Table restaurant, a spring pool, and a rooftop for stargazing.</p>
+    <div class="gal">
+      <figure class="big"><img src="img/pool.jpg" alt="Spring-fed pool with daybeds and palm trees at golden hour" loading="lazy"><figcaption><b>Spring Pool</b><span>Shaded daybeds and lantern light at sunset.</span></figcaption></figure>
+      <figure><img src="img/dining.jpg" alt="Candle-lit dinner table under palm trees beside a fountain" loading="lazy"><figcaption><b>Palm Table</b><span>Dinner under the palms.</span></figcaption></figure>
+      <figure><img src="img/terrace.jpg" alt="Rooftop terrace with a telescope under a starry sky" loading="lazy"><figcaption><b>Stargazing Terrace</b><span>A sky full of stars.</span></figcaption></figure>
+    </div>
+  </div>
+</section>
+
 <section id="program">
   <div class="wrap">
     <span class="eyebrow">Part 1: Program types</span>
@@ -382,6 +408,9 @@ fieldset{border:0;padding:0;margin:0 0 16px}
 .sum .ln{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .sum .tot{font-family:var(--font-display);font-size:34px;color:var(--gold);font-variant-numeric:tabular-nums}
 .ok{background:var(--soft);border-radius:12px;padding:12px 14px;margin-top:12px}
+.bkside{display:flex;flex-direction:column;gap:16px}
+.bkimg{height:220px;border-radius:16px;background-repeat:no-repeat;background-color:var(--soft);position:relative;overflow:hidden}
+.bkimg span{position:absolute;inset-inline:0;bottom:0;padding:32px 16px 12px;color:#F4F1E8;font-weight:600;background:linear-gradient(transparent,rgba(10,42,48,.88))}
 @media (max-width:860px){.bk{grid-template-columns:1fr}}
 </style>
 <section id="book">
@@ -414,7 +443,7 @@ fieldset{border:0;padding:0;margin:0 0 16px}
         </div>
         <p class="ok" id="bk-ok" role="status" hidden></p>
       </div>
-      <div class="card sum" id="sum" aria-live="polite"></div>
+      <div class="bkside"><div class="bkimg" id="bkimg" role="img" aria-label=""><span id="bkcap"></span></div><div class="card sum" id="sum" aria-live="polite"></div></div>
     </div>
     <div class="card" style="margin-top:18px"><h3 style="font-size:22px">Your bookings</h3><ul class="list" id="bookings"></ul></div>
   </div>
@@ -593,6 +622,9 @@ var d1=new Date();d1.setDate(d1.getDate()+3);$('#t-date').value=iso(d1);$('#t-da
 function roomCalc(){var price=+$('#r-type').value,n=+$('#r-n').value,t=tier(),gross=price*n,off=gross*t.disc/100,tot=gross-off;return{price:price,n:n,t:t,gross:gross,off:off,tot:tot,pts:Math.round(tot*10*t.mult)}}
 function sum(){
  var el=$('#sum'),t=tier();
+ var u,pos,sz='cover',cp;
+ if(mode==='room'){var pr=$('#r-type').value;if(pr==='260'){u='img/suite.jpg';pos='60% 45%';cp='Suite: living room and terrace'}else if(pr==='170'){u='img/standard.jpg';pos='86% 38%';sz='300%';cp='Deluxe Room: palm-grove view'}else{u='img/standard.jpg';pos='40% 62%';cp='Standard Room: quiet courtyard side'}}else{u='img/dining.jpg';pos='50% 60%';cp='Palm Table: dinner under the palms'}
+ var bi=$('#bkimg');bi.style.backgroundImage='url('+u+')';bi.style.backgroundSize=sz;bi.style.backgroundPosition=pos;bi.setAttribute('aria-label',cp);$('#bkcap').textContent=cp;
  if(mode==='room'){var c=roomCalc();
   el.innerHTML='<h3 style="font-size:22px">Booking summary</h3><div class="ln"><span>'+c.n+' × $'+fmt(c.price)+'</span><b>$'+fmt(c.gross)+'</b></div><div class="ln"><span>'+t.n+' tier discount ('+t.disc+'%)</span><b>−$'+fmt(c.off)+'</b></div><div class="ln"><span>Total</span><span class="tot">$'+fmt(c.tot)+'</span></div><div class="ln"><span>You save</span><b class="plus">$'+fmt(c.off)+' ('+t.disc+'% off)</b></div><div class="ln" style="border:0"><span>Points you will earn (×'+t.mult+')</span><b class="plus">+'+fmt(c.pts)+'</b></div>';
  }else{
